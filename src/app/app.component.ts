@@ -10,7 +10,7 @@ import { TuiRoot } from '@taiga-ui/core';
 import { AtralumeButton } from '@osmanjimenez/atralume/button';
 import { AtralumeIcon } from '@osmanjimenez/atralume/icon';
 import { PwaService } from './core/pwa/pwa.service';
-import { OrbitApp } from './core/registry/app-registry.models';
+import { OrbitApp, ProductTool } from './core/registry/app-registry.models';
 import { AppRegistryService } from './core/registry/app-registry.service';
 import { AppDetailDrawerComponent } from './features/catalog/app-detail-drawer.component';
 import { CatalogViewComponent } from './features/catalog/catalog-view.component';
@@ -132,9 +132,10 @@ interface PendingConfirmation {
 
         <orb-app-detail-drawer
           [app]="inspectedApp()"
-          [isOpen]="inspectedApp() ? workspace.openAppIds().has(inspectedApp()!.id) : false"
+          [isOpen]="inspectedApp() ? workspace.openProductIds().has(inspectedApp()!.id) : false"
           (close)="inspectedApp.set(null)"
           (openApp)="onOpenFromDrawer($event)"
+          (openTool)="onOpenToolFromDrawer($event)"
         />
 
         <orb-settings-modal
@@ -321,29 +322,34 @@ export class AppComponent implements OnInit {
     this.workspace.openApp(app);
   }
 
-  protected handleCloseTab(appId: string): void {
-    const check = this.workspace.requiresCloseConfirmation(appId);
+  protected onOpenToolFromDrawer(event: { readonly app: OrbitApp; readonly tool: ProductTool }): void {
+    this.inspectedApp.set(null);
+    this.workspace.openTool(event.app, event.tool);
+  }
+
+  protected handleCloseTab(sessionKey: string): void {
+    const check = this.workspace.requiresCloseConfirmation(sessionKey);
     if (check.confirm) {
       this.confirmation.set({
         title: '¿Cerrar aplicación?',
         message: `${check.reason} Si cierras esta pestaña, podría perderse el trabajo temporal no guardado.`,
         confirmLabel: 'Cerrar de todas formas',
-        onConfirm: () => this.workspace.closeTab(appId),
+        onConfirm: () => this.workspace.closeTab(sessionKey),
       });
       return;
     }
-    this.workspace.closeTab(appId);
+    this.workspace.closeTab(sessionKey);
   }
 
-  protected handleReloadTab(appId: string): void {
-    const tab = this.workspace.tabs().find((t) => t.appId === appId);
+  protected handleReloadTab(sessionKey: string): void {
+    const tab = this.workspace.tabs().find((t) => t.sessionKey === sessionKey);
     if (!tab) return;
     this.confirmation.set({
-      title: `¿Recargar ${tab.app.name}?`,
+      title: `¿Recargar ${tab.title}?`,
       message:
         'Recargar creará una nueva instancia limpia y puede descartar trabajo temporal que no haya sido guardado dentro de la aplicación.',
       confirmLabel: 'Recargar instancia',
-      onConfirm: () => this.workspace.reloadTab(appId),
+      onConfirm: () => this.workspace.reloadTab(sessionKey),
     });
   }
 

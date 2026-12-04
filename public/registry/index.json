@@ -1,0 +1,13 @@
+{
+  "$schema": "./schemas/registry.schema.json",
+  "schemaVersion": 2,
+  "products": [
+    "products/fluxen.json",
+    "products/ritvena.json",
+    "products/trazena.json",
+    "products/markora.json",
+    "products/fusatour.json",
+    "products/atralume.json",
+    "products/aivora.json"
+  ]
+}

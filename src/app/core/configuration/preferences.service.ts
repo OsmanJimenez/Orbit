@@ -20,6 +20,8 @@ export class PreferencesService {
   readonly cardDensity = computed(() => this._state().cardDensity);
   readonly favorites = computed(() => this._state().favorites);
   readonly favoriteSet = computed(() => new Set(this._state().favorites));
+  readonly favoriteTools = computed(() => this._state().favoriteTools);
+  readonly favoriteToolSet = computed(() => new Set(this._state().favoriteTools));
   readonly recents = computed(() => this._state().recents);
   readonly lastSession = computed(() => this._state().lastSession);
   readonly installBannerDismissedAt = computed(() => this._state().installBannerDismissedAt);
@@ -66,6 +68,20 @@ export class PreferencesService {
     return this.favoriteSet().has(appId);
   }
 
+  toggleFavoriteTool(toolKey: string): void {
+    this._state.update((s) => {
+      const exists = s.favoriteTools.includes(toolKey);
+      const favoriteTools = exists
+        ? s.favoriteTools.filter((k) => k !== toolKey)
+        : [...s.favoriteTools, toolKey];
+      return { ...s, favoriteTools };
+    });
+  }
+
+  isFavoriteTool(toolKey: string): boolean {
+    return this.favoriteToolSet().has(toolKey);
+  }
+
   recordRecent(appId: string): void {
     const now = new Date().toISOString();
     this._state.update((s) => {
@@ -91,7 +107,10 @@ export class PreferencesService {
   resolveEffectiveTheme(): 'light' | 'dark' {
     const pref = this.theme();
     if (pref === 'light' || pref === 'dark') return pref;
-    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-color-scheme: dark)').matches
+    ) {
       return 'dark';
     }
     return 'light';

@@ -9,7 +9,7 @@ import {
 } from './app-bridge.models';
 
 interface RegisteredFrame {
-  readonly appId: string;
+  readonly sessionKey: string;
   readonly origin: string;
   readonly iframe: HTMLIFrameElement;
 }
@@ -25,7 +25,6 @@ export class AppBridgeService {
   constructor() {
     this.initListener();
 
-    // Broadcast theme updates safely to connected frames without reloading them
     effect(() => {
       const effectiveTheme = this.preferences.resolveEffectiveTheme();
       const preference = this.preferences.theme();
@@ -37,30 +36,29 @@ export class AppBridgeService {
       }
     });
 
-    // Broadcast visibility changes when active tab or view mode changes
     effect(() => {
       const viewMode = this.workspace.viewMode();
-      const activeId = this.workspace.activeTabId();
+      const activeKey = this.workspace.activeSessionKey();
       for (const frame of this.frames.values()) {
-        const visible = viewMode === 'workspace' && activeId === frame.appId;
+        const visible = viewMode === 'workspace' && activeKey === frame.sessionKey;
         this.postToFrame(frame, 'HOST_VISIBILITY_CHANGED', { visible });
       }
     });
   }
 
-  registerFrame(appId: string, origin: string, iframe: HTMLIFrameElement): void {
-    this.frames.set(appId, { appId, origin, iframe });
+  registerFrame(sessionKey: string, origin: string, iframe: HTMLIFrameElement): void {
+    this.frames.set(sessionKey, { sessionKey, origin, iframe });
   }
 
-  unregisterFrame(appId: string, iframe: HTMLIFrameElement): void {
-    const existing = this.frames.get(appId);
+  unregisterFrame(sessionKey: string, iframe: HTMLIFrameElement): void {
+    const existing = this.frames.get(sessionKey);
     if (existing && existing.iframe === iframe) {
-      this.frames.delete(appId);
+      this.frames.delete(sessionKey);
     }
   }
 
-  notifyFrameLoaded(appId: string): void {
-    const frame = this.frames.get(appId);
+  notifyFrameLoaded(sessionKey: string): void {
+    const frame = this.frames.get(sessionKey);
     if (!frame) return;
     this.postToFrame(frame, 'HOST_INIT', {
       host: 'orbit',
@@ -69,8 +67,8 @@ export class AppBridgeService {
     });
   }
 
-  requestCloseCheck(appId: string): void {
-    const frame = this.frames.get(appId);
+  requestCloseCheck(sessionKey: string): void {
+    const frame = this.frames.get(sessionKey);
     if (!frame) return;
     this.postToFrame(frame, 'HOST_CLOSE_REQUESTED', {});
   }
@@ -90,7 +88,7 @@ export class AppBridgeService {
       };
       targetWindow.postMessage(message, frame.origin);
     } catch {
-      // Cross-origin frame may not be ready yet; ignore safely
+      // Cross-origin frame may not be ready yet
     }
   }
 
@@ -104,7 +102,6 @@ export class AppBridgeService {
     const parsed = parseAppBridgeMessage(event.data);
     if (!parsed) return;
 
-    // Locate the exact registered frame matching BOTH event.source and event.origin
     let matched: RegisteredFrame | undefined;
     for (const frame of this.frames.values()) {
       if (frame.iframe.contentWindow === event.source && frame.origin === event.origin) {
@@ -119,28 +116,28 @@ export class AppBridgeService {
     const p = parsed.payload ?? {};
     switch (parsed.type) {
       case 'APP_READY':
-        this.workspace.applyBridgeState(matched.appId, { state: 'ready' });
+        this.workspace.applyBridgeState(matched.sessionKey, { state: 'ready' });
         break;
       case 'APP_BUSY':
-        this.workspace.applyBridgeState(matched.appId, {
+        this.workspace.applyBridgeState(matched.sessionKey, {
           state: 'busy',
           busyReason: typeof p['reason'] === 'string' ? p['reason'] : undefined,
         });
         break;
       case 'APP_IDLE':
-        this.workspace.applyBridgeState(matched.appId, {
+        this.workspace.applyBridgeState(matched.sessionKey, {
           state: 'ready',
           busyReason: undefined,
         });
         break;
       case 'APP_DIRTY':
-        this.workspace.applyBridgeState(matched.appId, {
+        this.workspace.applyBridgeState(matched.sessionKey, {
           state: p['dirty'] === false ? 'ready' : 'dirty',
           dirtyReason: typeof p['reason'] === 'string' ? p['reason'] : undefined,
         });
         break;
       case 'APP_ERROR':
-        this.workspace.applyBridgeState(matched.appId, {
+        this.workspace.applyBridgeState(matched.sessionKey, {
           state: 'error',
           errorMessage:
             typeof p['message'] === 'string' ? p['message'] : 'La aplicación reportó un error.',
@@ -148,15 +145,15 @@ export class AppBridgeService {
         break;
       case 'APP_ROUTE_CHANGED':
         if (typeof p['route'] === 'string') {
-          this.workspace.applyBridgeState(matched.appId, { reportedRoute: p['route'] });
+          this.workspace.applyBridgeState(matched.sessionKey, { reportedRoute: p['route'] });
         }
         break;
       case 'APP_REQUEST_FOCUS':
-        this.workspace.activateTab(matched.appId);
+        this.workspace.activateTab(matched.sessionKey);
         break;
       case 'APP_CLOSE_RESPONSE':
         if (p['allowClose'] === true) {
-          this.workspace.closeTab(matched.appId);
+          this.workspace.closeTab(matched.sessionKey);
         }
         break;
     }

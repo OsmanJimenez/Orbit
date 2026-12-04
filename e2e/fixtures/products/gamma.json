@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "gamma",
+  "name": "Gamma Notes",
+  "tagline": "Controlled test product C",
+  "description": "Controlled iframe preservation test application C.",
+  "baseUrl": "http://127.0.0.1:4351/e2e-fixtures/test-app.html?name=Gamma",
+  "category": "productivity",
+  "icon": "assets/apps/trazena/icon.svg",
+  "cover": "assets/apps/trazena/cover.svg",
+  "accentColor": "#10B981",
+  "compatibility": "compatible",
+  "launch": {
+    "type": "iframe",
+    "instancePolicy": "per-product",
+    "securityProfile": "interactive-app"
+  },
+  "keywords": ["gamma", "notas"],
+  "capabilities": ["Notas locales"],
+  "groups": []
+}

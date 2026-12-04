@@ -1,0 +1,69 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "schemaVersion": 1,
+  "id": "fusatour",
+  "name": "FusaTour",
+  "tagline": "Guía turística interactiva y recorridos 360° de Fusagasugá",
+  "description": "Explora 19 destinos turísticos, actividades locales, ranking de lugares, mapa interactivo y visores panorámicos 360° de Fusagasugá, Cundinamarca.",
+  "baseUrl": "https://fusatour.osmanjimenez.dev/",
+  "repositoryUrl": "https://github.com/OsmanJimenez/FusaTour_2.0",
+  "category": "exploration",
+  "icon": "assets/apps/fusatour/icon.svg",
+  "cover": "assets/apps/fusatour/cover.svg",
+  "accentColor": "#0EA5E9",
+  "compatibility": "compatible",
+  "compatibilityNote": "Sitio estático SSG con dominio propio dedicado. Soporta visor 360°, pantalla completa y rutas directas por sección.",
+  "launch": {
+    "type": "iframe",
+    "instancePolicy": "per-product",
+    "securityProfile": "spatial-explorer"
+  },
+  "keywords": [
+    "turismo",
+    "fusagasuga",
+    "fusagasugá",
+    "viajes",
+    "mapa",
+    "360",
+    "destinos",
+    "paisajes",
+    "cundinamarca"
+  ],
+  "capabilities": [
+    "19 destinos y 10 actividades en Fusagasugá",
+    "Visor panorámico 360° interactivo",
+    "Rutas directas a categorías, ranking y actividades"
+  ],
+  "groups": [
+    {
+      "id": "sections",
+      "name": "Secciones de exploración",
+      "tools": [
+        {
+          "id": "categorias",
+          "name": "Explorar rutas y categorías",
+          "description": "Catálogo de destinos turísticos filtrable por categoría.",
+          "route": "categorias",
+          "executable": true,
+          "keywords": ["turismo fusagasuga", "rutas", "destinos", "lugares", "categorias"]
+        },
+        {
+          "id": "ranking",
+          "name": "Ranking de destinos",
+          "description": "Listado destacado de sitios imperdibles en Fusagasugá.",
+          "route": "ranking",
+          "executable": true,
+          "keywords": ["ranking", "mejores lugares", "descubrir", "destacados"]
+        },
+        {
+          "id": "actividades",
+          "name": "Actividades locales",
+          "description": "Catálogo de experiencias y actividades para hacer en la región.",
+          "route": "actividades",
+          "executable": true,
+          "keywords": ["actividades", "planes", "experiencias", "que hacer"]
+        }
+      ]
+    }
+  ]
+}

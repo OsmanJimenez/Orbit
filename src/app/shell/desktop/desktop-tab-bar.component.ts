@@ -41,16 +41,16 @@ import { WorkspaceService } from '../../features/workspace/workspace.service';
         @for (tab of workspace.tabs(); track tab.instanceId; let idx = $index; let count = $count) {
           <div
             class="tab"
-            [class.tab--active]="workspace.activeTabId() === tab.appId"
+            [class.tab--active]="workspace.activeSessionKey() === tab.sessionKey"
             [style.--tab-accent]="tab.app.accentColor"
           >
             <button
               type="button"
               role="tab"
               class="tab__select"
-              [attr.aria-selected]="workspace.activeTabId() === tab.appId"
-              [title]="tab.app.name + ' — ' + stateLabel(tab)"
-              (click)="workspace.activateTab(tab.appId)"
+              [attr.aria-selected]="workspace.activeSessionKey() === tab.sessionKey"
+              [title]="tab.title + (tab.tool ? ' (' + tab.app.name + ')' : '') + ' — ' + stateLabel(tab)"
+              (click)="workspace.activateTab(tab.sessionKey)"
             >
               <span
                 class="tab__dot"
@@ -58,7 +58,7 @@ import { WorkspaceService } from '../../features/workspace/workspace.service';
                 aria-hidden="true"
               ></span>
               <img [src]="tab.app.icon" [alt]="''" width="16" height="16" class="tab__icon" />
-              <span class="tab__label">{{ tab.app.name }}</span>
+              <span class="tab__label">{{ tab.title }}</span>
             </button>
 
             @if (count > 1) {
@@ -67,9 +67,9 @@ import { WorkspaceService } from '../../features/workspace/workspace.service';
                   <button
                     type="button"
                     class="tab__mini-btn"
-                    [attr.aria-label]="'Mover ' + tab.app.name + ' a la izquierda'"
+                    [attr.aria-label]="'Mover ' + tab.title + ' a la izquierda'"
                     title="Mover a la izquierda"
-                    (click)="workspace.moveTab(tab.appId, 'left')"
+                    (click)="workspace.moveTab(tab.sessionKey, 'left')"
                   >
                     <atr-icon name="orbit-chevron-left" />
                   </button>
@@ -78,9 +78,9 @@ import { WorkspaceService } from '../../features/workspace/workspace.service';
                   <button
                     type="button"
                     class="tab__mini-btn"
-                    [attr.aria-label]="'Mover ' + tab.app.name + ' a la derecha'"
+                    [attr.aria-label]="'Mover ' + tab.title + ' a la derecha'"
                     title="Mover a la derecha"
-                    (click)="workspace.moveTab(tab.appId, 'right')"
+                    (click)="workspace.moveTab(tab.sessionKey, 'right')"
                   >
                     <atr-icon name="orbit-chevron-right" />
                   </button>
@@ -91,9 +91,9 @@ import { WorkspaceService } from '../../features/workspace/workspace.service';
             <button
               type="button"
               class="tab__close"
-              [attr.aria-label]="'Cerrar ' + tab.app.name"
+              [attr.aria-label]="'Cerrar ' + tab.title"
               title="Cerrar pestaña"
-              (click)="requestCloseTab.emit(tab.appId)"
+              (click)="requestCloseTab.emit(tab.sessionKey)"
             >
               <atr-icon name="orbit-close" />
             </button>
@@ -129,9 +129,9 @@ import { WorkspaceService } from '../../features/workspace/workspace.service';
           <button
             atrIconButton
             type="button"
-            [attr.aria-label]="'Recargar ' + active.app.name"
+            [attr.aria-label]="'Recargar ' + active.title"
             title="Recargar aplicación"
-            (click)="requestReloadTab.emit(active.appId)"
+            (click)="requestReloadTab.emit(active.sessionKey)"
           >
             <atr-icon name="orbit-refresh" />
           </button>
@@ -139,9 +139,9 @@ import { WorkspaceService } from '../../features/workspace/workspace.service';
           <button
             atrIconButton
             type="button"
-            [attr.aria-label]="'Abrir ' + active.app.name + ' en nueva ventana'"
+            [attr.aria-label]="'Abrir ' + active.title + ' en nueva ventana'"
             title="Abrir externamente"
-            (click)="workspace.openExternally(active.app)"
+            (click)="workspace.openExternally(active.launchUrl)"
           >
             <atr-icon name="orbit-external" />
           </button>

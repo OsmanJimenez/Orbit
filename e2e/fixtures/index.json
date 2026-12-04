@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 2,
+  "products": [
+    "products/alpha.json",
+    "products/beta.json",
+    "products/gamma.json"
+  ]
+}

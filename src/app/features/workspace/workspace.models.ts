@@ -1,4 +1,8 @@
-import { OrbitApp } from '../../core/registry/app-registry.models';
+import {
+  OrbitApp,
+  ProductTool,
+  SecurityProfile,
+} from '../../core/registry/app-registry.models';
 
 export type WorkspaceTabState =
   | 'initializing'
@@ -8,15 +12,23 @@ export type WorkspaceTabState =
   | 'ready'
   | 'busy'
   | 'dirty'
-  | 'error'
-  | 'unknown';
+  | 'timeout'
+  | 'error';
 
 export type OrbitViewMode = 'catalog' | 'workspace';
 
 export interface WorkspaceTab {
-  readonly appId: string;
-  readonly instanceId: string;
+  readonly sessionKey: string; // "product:<id>" or "tool:<productId>:<toolId>"
+  readonly instanceId: string; // stable DOM tracking key, changes ONLY on explicit reload
+  readonly domOrder: number; // immutable physical DOM order to prevent iframe moves on reorder
+  readonly productId: string;
+  readonly toolId?: string;
   readonly app: OrbitApp;
+  readonly tool?: ProductTool;
+  readonly title: string;
+  readonly subtitle: string;
+  readonly launchUrl: string;
+  readonly securityProfile: SecurityProfile;
   readonly state: WorkspaceTabState;
   readonly loadEventFired: boolean;
   readonly bridgeConnected: boolean;
@@ -29,13 +41,13 @@ export interface WorkspaceTab {
 }
 
 export const TAB_STATE_LABELS: Readonly<Record<WorkspaceTabState, string>> = {
-  initializing: 'Inicializando',
+  initializing: 'Cargando',
   mounted: 'Instancia montada',
   active: 'Activa',
   background: 'En segundo plano',
   ready: 'Preparada',
   busy: 'Procesando',
   dirty: 'Cambios sin guardar',
+  timeout: 'Carga lenta / no confirmada',
   error: 'Error conocido',
-  unknown: 'Estado no verificable',
 };

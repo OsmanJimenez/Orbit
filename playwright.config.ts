@@ -15,7 +15,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'node scripts/serve-dist.mjs 4351',
+    command: 'node scripts/serve-dist.mjs 4351 --e2e',
     url: 'http://127.0.0.1:4351/',
     reuseExistingServer: !process.env['CI'],
     timeout: 30_000,

@@ -3,7 +3,9 @@ import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 
 const port = Number(process.argv[2] || 4351);
+const allowE2eFixtures = process.argv.includes('--e2e');
 const root = resolve(process.cwd(), 'dist/orbit/browser');
+const fixturesRoot = resolve(process.cwd(), 'e2e/fixtures');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -20,6 +22,20 @@ const MIME = {
 
 const server = createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
+
+  if (allowE2eFixtures && urlPath.startsWith('/e2e-fixtures/')) {
+    const rel = urlPath.replace(/^\/e2e-fixtures\//, '');
+    if (!rel.includes('..')) {
+      const fixtureFile = join(fixturesRoot, rel);
+      if (existsSync(fixtureFile) && !statSync(fixtureFile).isDirectory()) {
+        const ext = extname(fixtureFile);
+        res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+        createReadStream(fixtureFile).pipe(res);
+        return;
+      }
+    }
+  }
+
   let filePath = join(root, urlPath === '/' ? 'index.html' : urlPath);
 
   if (!existsSync(filePath) || statSync(filePath).isDirectory()) {
@@ -32,5 +48,7 @@ const server = createServer((req, res) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-  console.log(`[orbit] Serving ${root} at http://127.0.0.1:${port}`);
+  console.log(
+    `[orbit] Serving ${root} at http://127.0.0.1:${port}${allowE2eFixtures ? ' (+e2e fixtures)' : ''}`,
+  );
 });

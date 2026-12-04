@@ -2,7 +2,7 @@ import '@angular/compiler';
 import { TestBed } from '@angular/core/testing';
 import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { OrbitApp } from '../../core/registry/app-registry.models';
+import { InstancePolicy, OrbitApp, ProductTool } from '../../core/registry/app-registry.models';
 import { WorkspaceService } from './workspace.service';
 
 let testEnvInitialized = false;
@@ -13,7 +13,27 @@ function ensureTestEnv(): void {
   testEnvInitialized = true;
 }
 
-function makeApp(id: string): OrbitApp {
+function makeTool(productId: string, toolId: string, route: string): ProductTool {
+  return {
+    id: toolId,
+    key: `tool:${productId}:${toolId}`,
+    productId,
+    productName: productId.toUpperCase(),
+    productIcon: `assets/apps/${productId}/icon.svg`,
+    productAccentColor: '#2563EB',
+    groupId: 'main',
+    groupName: 'Main',
+    name: toolId,
+    description: `${toolId} desc`,
+    route,
+    resolvedUrl: `https://osmanjimenez.github.io/${productId}/${route}`,
+    executable: true,
+    keywords: [],
+  };
+}
+
+function makeApp(id: string, policy: InstancePolicy = 'per-product'): OrbitApp {
+  const tools = [makeTool(id, 'tool-a', '#/a'), makeTool(id, 'tool-b', '#/b')];
   return {
     id,
     name: id.toUpperCase(),
@@ -25,16 +45,20 @@ function makeApp(id: string): OrbitApp {
     icon: `assets/apps/${id}/icon.svg`,
     cover: `assets/apps/${id}/cover.svg`,
     accentColor: '#2563EB',
-    launchMode: 'embedded',
+    launch: {
+      type: 'iframe',
+      instancePolicy: policy,
+      securityProfile: 'standard-tool',
+    },
     compatibility: 'compatible',
-    iframePermissions: { allow: [], sandbox: ['allow-scripts', 'allow-same-origin'] },
     keywords: [],
     capabilities: [],
-    actions: [],
+    groups: [{ id: 'main', name: 'Main', tools }],
+    tools,
   };
 }
 
-describe('WorkspaceService', () => {
+describe('WorkspaceService (Phase 2 per-product & per-tool)', () => {
   beforeAll(() => ensureTestEnv());
 
   function createWorkspace(): WorkspaceService {
@@ -43,55 +67,57 @@ describe('WorkspaceService', () => {
     return TestBed.inject(WorkspaceService);
   }
 
-  it('preserves mounted instances across goHome, multi-app opening, and tab switching', () => {
+  it('supports independent per-tool sessions while keeping physical DOM order immutable on reorder', () => {
     const ws = createWorkspace();
-    const trazena = makeApp('trazena');
-    const ritvena = makeApp('ritvena');
-    const fluxen = makeApp('fluxen');
+    const fluxen = makeApp('fluxen', 'per-tool');
 
-    ws.openApp(trazena);
-    const trazenaInstanceId = ws.tabs()[0].instanceId;
-    ws.markFrameLoaded('trazena', trazenaInstanceId);
-    expect(ws.activeTab()?.state).toBe('active');
+    ws.openTool(fluxen, fluxen.tools[0]);
+    ws.openTool(fluxen, fluxen.tools[1]);
 
-    // Return home — Trazena must remain mounted with the exact same instanceId
-    ws.goHome();
-    expect(ws.viewMode()).toBe('catalog');
-    expect(ws.tabs().length).toBe(1);
-    expect(ws.tabs()[0].instanceId).toBe(trazenaInstanceId);
-    expect(ws.tabs()[0].state).toBe('background');
+    expect(ws.tabs().map((t) => t.sessionKey)).toEqual([
+      'tool:fluxen:tool-a',
+      'tool:fluxen:tool-b',
+    ]);
 
-    // Open Ritvena and Fluxen
-    ws.openApp(ritvena);
-    ws.openApp(fluxen);
-    expect(ws.tabs().map((t) => t.appId)).toEqual(['trazena', 'ritvena', 'fluxen']);
+    const domOrderBefore = ws.domOrderedTabs().map((t) => t.instanceId);
 
-    // Switch back to Trazena — must reuse exact same instanceId (no reload)
-    ws.openApp(trazena);
-    expect(ws.viewMode()).toBe('workspace');
-    expect(ws.activeTabId()).toBe('trazena');
-    expect(ws.tabs().find((t) => t.appId === 'trazena')?.instanceId).toBe(trazenaInstanceId);
+    // Reorder logical tabs — physical DOM order MUST remain unchanged!
+    ws.moveTab('tool:fluxen:tool-b', 'left');
+    expect(ws.tabs().map((t) => t.sessionKey)).toEqual([
+      'tool:fluxen:tool-b',
+      'tool:fluxen:tool-a',
+    ]);
+    expect(ws.domOrderedTabs().map((t) => t.instanceId)).toEqual(domOrderBefore);
   });
 
-  it('reorders tabs, reloads with a new instanceId, and protects busy/dirty tabs', () => {
+  it('protects per-product apps from clobbering existing mounted instances', () => {
     const ws = createWorkspace();
-    ws.openApp(makeApp('trazena'));
-    ws.openApp(makeApp('ritvena'));
+    const trazena = makeApp('trazena', 'per-product');
 
-    ws.moveTab('ritvena', 'left');
-    expect(ws.tabs().map((t) => t.appId)).toEqual(['ritvena', 'trazena']);
+    ws.openTool(trazena, trazena.tools[0]);
+    const initialInstanceId = ws.tabs()[0].instanceId;
+    const initialLaunchUrl = ws.tabs()[0].launchUrl;
 
+    // Opening another tool of a per-product app focuses existing instance without changing src
+    ws.openTool(trazena, trazena.tools[1]);
+    expect(ws.tabs().length).toBe(1);
+    expect(ws.tabs()[0].instanceId).toBe(initialInstanceId);
+    expect(ws.tabs()[0].launchUrl).toBe(initialLaunchUrl);
+  });
+
+  it('protects busy/dirty tabs before closing and allows reload with a new instanceId', () => {
+    const ws = createWorkspace();
+    const ritvena = makeApp('ritvena', 'per-tool');
+
+    ws.openApp(ritvena);
+    const key = 'product:ritvena';
     const oldId = ws.tabs()[0].instanceId;
-    ws.reloadTab('ritvena');
+    ws.reloadTab(key);
     expect(ws.tabs()[0].instanceId).not.toBe(oldId);
 
-    ws.applyBridgeState('ritvena', { state: 'busy', busyReason: 'Exportando MP4' });
-    const check = ws.requiresCloseConfirmation('ritvena');
+    ws.applyBridgeState(key, { state: 'busy', busyReason: 'Exportando MP4' });
+    const check = ws.requiresCloseConfirmation(key);
     expect(check.confirm).toBe(true);
     expect(check.reason).toContain('Exportando MP4');
-
-    ws.closeTab('ritvena');
-    expect(ws.tabs().map((t) => t.appId)).toEqual(['trazena']);
-    expect(ws.activeTabId()).toBe('trazena');
   });
 });

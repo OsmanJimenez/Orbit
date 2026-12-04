@@ -1,14 +1,21 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { PreferencesService } from '../../core/configuration/preferences.service';
-import { OrbitApp } from '../../core/registry/app-registry.models';
+import { PersistedSessionTab } from '../../core/persistence/local-storage.service';
+import { OrbitApp, ProductTool } from '../../core/registry/app-registry.models';
 import { AppRegistryService } from '../../core/registry/app-registry.service';
 import { OrbitViewMode, WorkspaceTab, WorkspaceTabState } from './workspace.models';
 
 let instanceCounter = 0;
+let domOrderCounter = 0;
 
-function nextInstanceId(appId: string): string {
+function nextInstanceId(sessionKey: string): string {
   instanceCounter += 1;
-  return `${appId}#${instanceCounter}`;
+  return `${sessionKey}#${instanceCounter}`;
+}
+
+function nextDomOrder(): number {
+  domOrderCounter += 1;
+  return domOrderCounter;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -17,25 +24,37 @@ export class WorkspaceService {
   private readonly preferences = inject(PreferencesService);
 
   private readonly _tabs = signal<readonly WorkspaceTab[]>([]);
-  private readonly _activeTabId = signal<string | null>(null);
+  private readonly _activeSessionKey = signal<string | null>(null);
   private readonly _viewMode = signal<OrbitViewMode>('catalog');
   private readonly _immersive = signal<boolean>(false);
-  private readonly _closedHistory = signal<readonly string[]>([]);
+  private readonly _closedHistory = signal<readonly PersistedSessionTab[]>([]);
   private readonly _sessionBannerDismissed = signal<boolean>(false);
 
+  /** Logical tab order (for desktop/mobile tab bars) */
   readonly tabs = this._tabs.asReadonly();
-  readonly activeTabId = this._activeTabId.asReadonly();
+
+  /**
+   * Physical DOM order (immutable per instance).
+   * Keeps <iframe> nodes stationary in the DOM when logical tabs are reordered,
+   * preventing browser iframe reloads on browsers without moveBefore().
+   */
+  readonly domOrderedTabs = computed(() =>
+    [...this._tabs()].sort((a, b) => a.domOrder - b.domOrder),
+  );
+
+  readonly activeSessionKey = this._activeSessionKey.asReadonly();
   readonly viewMode = this._viewMode.asReadonly();
   readonly immersive = this._immersive.asReadonly();
   readonly closedHistory = this._closedHistory.asReadonly();
 
   readonly activeTab = computed(() => {
-    const id = this._activeTabId();
-    if (!id) return null;
-    return this._tabs().find((t) => t.appId === id) ?? null;
+    const key = this._activeSessionKey();
+    if (!key) return null;
+    return this._tabs().find((t) => t.sessionKey === key) ?? null;
   });
 
-  readonly openAppIds = computed(() => new Set(this._tabs().map((t) => t.appId)));
+  readonly openSessionKeys = computed(() => new Set(this._tabs().map((t) => t.sessionKey)));
+  readonly openProductIds = computed(() => new Set(this._tabs().map((t) => t.productId)));
   readonly openCount = computed(() => this._tabs().length);
   readonly hasOpenTabs = computed(() => this._tabs().length > 0);
 
@@ -48,14 +67,26 @@ export class WorkspaceService {
       return null;
     }
     const saved = this.preferences.lastSession();
-    if (!saved || saved.tabIds.length === 0) return null;
-    const validApps = saved.tabIds
-      .map((id) => this.registry.getById(id))
-      .filter((app): app is OrbitApp => Boolean(app && app.launchMode === 'embedded'));
-    if (validApps.length === 0) return null;
+    if (!saved || saved.tabs.length === 0) return null;
+
+    const resolved: Array<{ app: OrbitApp; tool?: ProductTool; label: string }> = [];
+    for (const item of saved.tabs) {
+      const app = this.registry.getById(item.productId);
+      if (!app || app.launch.type !== 'iframe') continue;
+      const tool = item.toolId
+        ? app.tools.find((t) => t.id === item.toolId)
+        : undefined;
+      resolved.push({
+        app,
+        tool,
+        label: tool ? `${tool.name} (${app.name})` : app.name,
+      });
+    }
+
+    if (resolved.length === 0) return null;
     return {
-      apps: validApps,
-      activeTabId: saved.activeTabId,
+      entries: resolved,
+      activeSessionKey: saved.activeSessionKey,
       savedAt: saved.savedAt,
     };
   });
@@ -63,11 +94,11 @@ export class WorkspaceService {
   constructor() {
     effect(() => {
       const currentTabs = this._tabs();
-      const activeId = this._activeTabId();
+      const activeKey = this._activeSessionKey();
       if (currentTabs.length > 0) {
         this.preferences.saveSession({
-          tabIds: currentTabs.map((t) => t.appId),
-          activeTabId: activeId,
+          tabs: currentTabs.map((t) => ({ productId: t.productId, toolId: t.toolId })),
+          activeSessionKey: activeKey,
           savedAt: new Date().toISOString(),
         });
       }
@@ -77,46 +108,82 @@ export class WorkspaceService {
   openApp(app: OrbitApp): void {
     this.preferences.recordRecent(app.id);
 
-    if (app.launchMode === 'external') {
-      this.openExternally(app);
+    if (app.launch.type === 'external') {
+      this.openExternally(app.url);
       return;
     }
 
-    const existing = this._tabs().find((t) => t.appId === app.id);
+    const sessionKey = `product:${app.id}`;
+    const existing = this._tabs().find((t) => t.sessionKey === sessionKey);
     if (existing) {
-      this.activateTab(app.id);
+      this.activateTab(sessionKey);
       return;
     }
 
-    const now = new Date().toISOString();
-    const newTab: WorkspaceTab = {
-      appId: app.id,
-      instanceId: nextInstanceId(app.id),
+    this.createAndActivateTab({
+      sessionKey,
       app,
-      state: 'initializing',
-      loadEventFired: false,
-      bridgeConnected: false,
-      openedAt: now,
-      lastActivatedAt: now,
-    };
-
-    this._tabs.update((list) => [
-      ...list.map((t) => this.transitionToBackground(t)),
-      newTab,
-    ]);
-    this._activeTabId.set(app.id);
-    this._viewMode.set('workspace');
-    this._closedHistory.update((h) => h.filter((id) => id !== app.id));
+      title: app.name,
+      subtitle: app.tagline,
+      launchUrl: app.url,
+    });
   }
 
-  activateTab(appId: string): void {
-    const exists = this._tabs().some((t) => t.appId === appId);
+  openTool(app: OrbitApp, tool: ProductTool): void {
+    this.preferences.recordRecent(app.id);
+
+    if (app.launch.type === 'external') {
+      this.openExternally(tool.executable ? tool.resolvedUrl : app.url);
+      return;
+    }
+
+    // Per-tool policy: open independent session for verified executable tools
+    if (app.launch.instancePolicy === 'per-tool' && tool.executable) {
+      const sessionKey = tool.key;
+      const existing = this._tabs().find((t) => t.sessionKey === sessionKey);
+      if (existing) {
+        this.activateTab(sessionKey);
+        return;
+      }
+
+      this.createAndActivateTab({
+        sessionKey,
+        app,
+        tool,
+        title: tool.name,
+        subtitle: app.name,
+        launchUrl: tool.resolvedUrl,
+      });
+      return;
+    }
+
+    // Per-product policy: never clobber an already mounted product instance
+    const productKey = `product:${app.id}`;
+    const existingProduct = this._tabs().find((t) => t.sessionKey === productKey);
+    if (existingProduct) {
+      this.activateTab(productKey);
+      return;
+    }
+
+    // Product not yet open: boot directly on verified deep link if executable
+    this.createAndActivateTab({
+      sessionKey: productKey,
+      app,
+      tool: tool.executable ? tool : undefined,
+      title: app.name,
+      subtitle: tool.executable ? tool.name : app.tagline,
+      launchUrl: tool.executable ? tool.resolvedUrl : app.url,
+    });
+  }
+
+  activateTab(sessionKey: string): void {
+    const exists = this._tabs().some((t) => t.sessionKey === sessionKey);
     if (!exists) return;
 
     const now = new Date().toISOString();
     this._tabs.update((list) =>
       list.map((tab) => {
-        if (tab.appId === appId) {
+        if (tab.sessionKey === sessionKey) {
           const nextState: WorkspaceTabState =
             tab.state === 'background' || tab.state === 'mounted' ? 'active' : tab.state;
           return { ...tab, state: nextState, lastActivatedAt: now };
@@ -124,7 +191,7 @@ export class WorkspaceService {
         return this.transitionToBackground(tab);
       }),
     );
-    this._activeTabId.set(appId);
+    this._activeSessionKey.set(sessionKey);
     this._viewMode.set('workspace');
   }
 
@@ -136,61 +203,72 @@ export class WorkspaceService {
 
   returnToWorkspace(): void {
     if (this._tabs().length === 0) return;
-    const target = this._activeTabId() ?? this._tabs()[0].appId;
+    const target = this._activeSessionKey() ?? this._tabs()[0].sessionKey;
     this.activateTab(target);
   }
 
-  requiresCloseConfirmation(appId: string): { readonly confirm: boolean; readonly reason: string } {
-    const tab = this._tabs().find((t) => t.appId === appId);
+  requiresCloseConfirmation(sessionKey: string): {
+    readonly confirm: boolean;
+    readonly reason: string;
+  } {
+    const tab = this._tabs().find((t) => t.sessionKey === sessionKey);
     if (!tab) return { confirm: false, reason: '' };
     if (tab.state === 'busy') {
       return {
         confirm: true,
-        reason: tab.busyReason ?? `${tab.app.name} informó que tiene un proceso activo.`,
+        reason: tab.busyReason ?? `${tab.title} informó que tiene un proceso activo.`,
       };
     }
     if (tab.state === 'dirty') {
       return {
         confirm: true,
-        reason: tab.dirtyReason ?? `${tab.app.name} tiene cambios pendientes sin guardar.`,
+        reason: tab.dirtyReason ?? `${tab.title} tiene cambios pendientes sin guardar.`,
       };
     }
     return { confirm: false, reason: '' };
   }
 
-  closeTab(appId: string): void {
+  closeTab(sessionKey: string): void {
     const current = this._tabs();
-    const index = current.findIndex((t) => t.appId === appId);
+    const index = current.findIndex((t) => t.sessionKey === sessionKey);
     if (index === -1) return;
 
-    const remaining = current.filter((t) => t.appId !== appId);
+    const closed = current[index];
+    const remaining = current.filter((t) => t.sessionKey !== sessionKey);
     this._tabs.set(remaining);
-    this._closedHistory.update((h) => [appId, ...h.filter((id) => id !== appId)].slice(0, 8));
+    this._closedHistory.update((h) =>
+      [
+        { productId: closed.productId, toolId: closed.toolId },
+        ...h.filter(
+          (entry) => !(entry.productId === closed.productId && entry.toolId === closed.toolId),
+        ),
+      ].slice(0, 8),
+    );
 
     if (remaining.length === 0) {
-      this._activeTabId.set(null);
+      this._activeSessionKey.set(null);
       this._immersive.set(false);
       this._viewMode.set('catalog');
       this.preferences.saveSession(null);
       return;
     }
 
-    if (this._activeTabId() === appId) {
+    if (this._activeSessionKey() === sessionKey) {
       const nextTab = remaining[Math.min(index, remaining.length - 1)];
-      this._activeTabId.set(nextTab.appId);
+      this._activeSessionKey.set(nextTab.sessionKey);
       if (this._viewMode() === 'workspace') {
-        this.activateTab(nextTab.appId);
+        this.activateTab(nextTab.sessionKey);
       }
     }
   }
 
-  reloadTab(appId: string): void {
+  reloadTab(sessionKey: string): void {
     this._tabs.update((list) =>
       list.map((tab) =>
-        tab.appId === appId
+        tab.sessionKey === sessionKey
           ? {
               ...tab,
-              instanceId: nextInstanceId(appId),
+              instanceId: nextInstanceId(sessionKey),
               state: 'initializing',
               loadEventFired: false,
               bridgeConnected: false,
@@ -203,9 +281,9 @@ export class WorkspaceService {
     );
   }
 
-  moveTab(appId: string, direction: 'left' | 'right'): void {
+  moveTab(sessionKey: string, direction: 'left' | 'right'): void {
     this._tabs.update((list) => {
-      const index = list.findIndex((t) => t.appId === appId);
+      const index = list.findIndex((t) => t.sessionKey === sessionKey);
       if (index === -1) return list;
       const targetIndex = direction === 'left' ? index - 1 : index + 1;
       if (targetIndex < 0 || targetIndex >= list.length) return list;
@@ -217,11 +295,18 @@ export class WorkspaceService {
   }
 
   restoreLastClosedTab(): boolean {
-    const [lastId, ...rest] = this._closedHistory();
-    if (!lastId) return false;
-    const app = this.registry.getById(lastId);
+    const [last, ...rest] = this._closedHistory();
+    if (!last) return false;
     this._closedHistory.set(rest);
+    const app = this.registry.getById(last.productId);
     if (!app) return false;
+    if (last.toolId) {
+      const tool = app.tools.find((t) => t.id === last.toolId);
+      if (tool) {
+        this.openTool(app, tool);
+        return true;
+      }
+    }
     this.openApp(app);
     return true;
   }
@@ -230,24 +315,40 @@ export class WorkspaceService {
     const restorable = this.restorableSession();
     if (!restorable) return;
     const now = new Date().toISOString();
-    const targetActive =
-      restorable.activeTabId && restorable.apps.some((a) => a.id === restorable.activeTabId)
-        ? restorable.activeTabId
-        : restorable.apps[0].id;
 
-    const restoredTabs: WorkspaceTab[] = restorable.apps.map((app) => ({
-      appId: app.id,
-      instanceId: nextInstanceId(app.id),
-      app,
-      state: 'initializing',
-      loadEventFired: false,
-      bridgeConnected: false,
-      openedAt: now,
-      lastActivatedAt: now,
-    }));
+    const restoredTabs: WorkspaceTab[] = restorable.entries.map((entry) => {
+      const useTool =
+        entry.tool && entry.tool.executable && entry.app.launch.instancePolicy === 'per-tool';
+      const sessionKey = useTool ? entry.tool!.key : `product:${entry.app.id}`;
+      return {
+        sessionKey,
+        instanceId: nextInstanceId(sessionKey),
+        domOrder: nextDomOrder(),
+        productId: entry.app.id,
+        toolId: useTool ? entry.tool!.id : undefined,
+        app: entry.app,
+        tool: useTool ? entry.tool : undefined,
+        title: useTool ? entry.tool!.name : entry.app.name,
+        subtitle: useTool ? entry.app.name : entry.app.tagline,
+        launchUrl:
+          entry.tool && entry.tool.executable ? entry.tool.resolvedUrl : entry.app.url,
+        securityProfile: entry.app.launch.securityProfile,
+        state: 'initializing',
+        loadEventFired: false,
+        bridgeConnected: false,
+        openedAt: now,
+        lastActivatedAt: now,
+      };
+    });
+
+    const targetActive =
+      restorable.activeSessionKey &&
+      restoredTabs.some((t) => t.sessionKey === restorable.activeSessionKey)
+        ? restorable.activeSessionKey
+        : restoredTabs[0].sessionKey;
 
     this._tabs.set(restoredTabs);
-    this._activeTabId.set(targetActive);
+    this._activeSessionKey.set(targetActive);
     this._viewMode.set('workspace');
   }
 
@@ -265,18 +366,17 @@ export class WorkspaceService {
     this._immersive.set(false);
   }
 
-  openExternally(app: OrbitApp): void {
+  openExternally(url: string): void {
     if (typeof window === 'undefined') return;
-    window.open(app.url, '_blank', 'noopener,noreferrer');
+    window.open(url, '_blank', 'noopener,noreferrer');
   }
 
-  markFrameLoaded(appId: string, instanceId: string): void {
+  markFrameLoaded(sessionKey: string, instanceId: string): void {
     this._tabs.update((list) =>
       list.map((tab) => {
-        if (tab.appId !== appId || tab.instanceId !== instanceId) return tab;
+        if (tab.sessionKey !== sessionKey || tab.instanceId !== instanceId) return tab;
         const isCurrentlyActive =
-          this._viewMode() === 'workspace' && this._activeTabId() === appId;
-        // Do NOT claim "ready" solely from iframe load event — mark as active/mounted
+          this._viewMode() === 'workspace' && this._activeSessionKey() === sessionKey;
         const nextState: WorkspaceTabState = tab.bridgeConnected
           ? tab.state
           : isCurrentlyActive
@@ -292,10 +392,22 @@ export class WorkspaceService {
     );
   }
 
-  markFrameError(appId: string, instanceId: string, message: string): void {
+  markFrameTimeout(sessionKey: string, instanceId: string): void {
     this._tabs.update((list) =>
       list.map((tab) =>
-        tab.appId === appId && tab.instanceId === instanceId
+        tab.sessionKey === sessionKey &&
+        tab.instanceId === instanceId &&
+        tab.state === 'initializing'
+          ? { ...tab, state: 'timeout' }
+          : tab,
+      ),
+    );
+  }
+
+  markFrameError(sessionKey: string, instanceId: string, message: string): void {
+    this._tabs.update((list) =>
+      list.map((tab) =>
+        tab.sessionKey === sessionKey && tab.instanceId === instanceId
           ? { ...tab, state: 'error', errorMessage: message }
           : tab,
       ),
@@ -303,7 +415,7 @@ export class WorkspaceService {
   }
 
   applyBridgeState(
-    appId: string,
+    sessionKey: string,
     patch: {
       readonly state?: WorkspaceTabState;
       readonly busyReason?: string;
@@ -314,7 +426,7 @@ export class WorkspaceService {
   ): void {
     this._tabs.update((list) =>
       list.map((tab) =>
-        tab.appId === appId
+        tab.sessionKey === sessionKey
           ? {
               ...tab,
               bridgeConnected: true,
@@ -325,6 +437,47 @@ export class WorkspaceService {
               reportedRoute: patch.reportedRoute ?? tab.reportedRoute,
             }
           : tab,
+      ),
+    );
+  }
+
+  private createAndActivateTab(opts: {
+    readonly sessionKey: string;
+    readonly app: OrbitApp;
+    readonly tool?: ProductTool;
+    readonly title: string;
+    readonly subtitle: string;
+    readonly launchUrl: string;
+  }): void {
+    const now = new Date().toISOString();
+    const newTab: WorkspaceTab = {
+      sessionKey: opts.sessionKey,
+      instanceId: nextInstanceId(opts.sessionKey),
+      domOrder: nextDomOrder(),
+      productId: opts.app.id,
+      toolId: opts.tool?.id,
+      app: opts.app,
+      tool: opts.tool,
+      title: opts.title,
+      subtitle: opts.subtitle,
+      launchUrl: opts.launchUrl,
+      securityProfile: opts.app.launch.securityProfile,
+      state: 'initializing',
+      loadEventFired: false,
+      bridgeConnected: false,
+      openedAt: now,
+      lastActivatedAt: now,
+    };
+
+    this._tabs.update((list) => [
+      ...list.map((t) => this.transitionToBackground(t)),
+      newTab,
+    ]);
+    this._activeSessionKey.set(opts.sessionKey);
+    this._viewMode.set('workspace');
+    this._closedHistory.update((h) =>
+      h.filter(
+        (entry) => !(entry.productId === opts.app.id && entry.toolId === opts.tool?.id),
       ),
     );
   }

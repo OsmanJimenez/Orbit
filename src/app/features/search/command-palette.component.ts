@@ -15,12 +15,11 @@ import { AtralumeIcon } from '@osmanjimenez/atralume/icon';
 import { PreferencesService } from '../../core/configuration/preferences.service';
 import { AppRegistryService } from '../../core/registry/app-registry.service';
 import { WorkspaceService } from '../workspace/workspace.service';
-import { SearchService } from './search.service';
+import { HighlightSegment, SearchService } from './search.service';
 
 interface PaletteItem {
   readonly id: string;
-  readonly group: 'Sesiones abiertas' | 'Aplicaciones y capacidades' | 'Comandos';
-  readonly title: string;
+  readonly titleSegments: readonly HighlightSegment[];
   readonly subtitle: string;
   readonly icon?: string;
   readonly iconName?: string;
@@ -49,7 +48,7 @@ interface PaletteItem {
               #inputEl
               type="search"
               class="cp-input"
-              placeholder="Buscar aplicación, acción o comando…"
+              placeholder="Buscar producto, herramienta o comando…"
               aria-label="Buscar en la paleta de comandos"
               [value]="query()"
               (input)="onInput($event)"
@@ -75,7 +74,15 @@ interface PaletteItem {
                   <atr-icon [name]="item.iconName" class="cp-item__svg" />
                 }
                 <div class="cp-item__text">
-                  <span class="cp-item__title">{{ item.title }}</span>
+                  <span class="cp-item__title">
+                    @for (seg of item.titleSegments; track $index) {
+                      @if (seg.matched) {
+                        <mark class="cp-mark">{{ seg.text }}</mark>
+                      } @else {
+                        {{ seg.text }}
+                      }
+                    }
+                  </span>
                   <span class="cp-item__sub">{{ item.subtitle }}</span>
                 </div>
                 @if (item.badge) {
@@ -105,7 +112,7 @@ interface PaletteItem {
 
     .cp-dialog {
       width: 100%;
-      max-width: 580px;
+      max-width: 600px;
       border-radius: var(--orb-radius-lg);
       background: var(--orb-surface);
       border: 1px solid var(--orb-border-strong);
@@ -142,7 +149,7 @@ interface PaletteItem {
     }
 
     .cp-list {
-      max-height: min(56vh, 420px);
+      max-height: min(58vh, 440px);
       overflow-y: auto;
       padding: 6px;
       display: flex;
@@ -192,6 +199,13 @@ interface PaletteItem {
       color: var(--orb-text);
     }
 
+    .cp-mark {
+      background: var(--orb-accent-soft);
+      color: var(--orb-text);
+      padding: 0 2px;
+      border-radius: 3px;
+    }
+
     .cp-item__sub {
       font-size: 0.78125rem;
       color: var(--orb-text-muted);
@@ -235,62 +249,73 @@ export class CommandPaletteComponent {
   protected readonly items = computed<readonly PaletteItem[]>(() => {
     const q = this.query().trim();
     const list: PaletteItem[] = [];
-    const openIds = this.workspace.openAppIds();
+    const openKeys = this.workspace.openSessionKeys();
 
     if (!q) {
       for (const tab of this.workspace.tabs()) {
         list.push({
-          id: `open:${tab.appId}`,
-          group: 'Sesiones abiertas',
-          title: tab.app.name,
-          subtitle: 'Cambiar a sesión abierta',
+          id: `open:${tab.sessionKey}`,
+          titleSegments: [{ text: tab.title, matched: false }],
+          subtitle: tab.tool ? `${tab.app.name} · Sesión abierta` : 'Cambiar a sesión abierta',
           icon: tab.app.icon,
           badge: 'Abierta',
-          execute: () => this.workspace.activateTab(tab.appId),
+          execute: () => this.workspace.activateTab(tab.sessionKey),
         });
       }
     }
 
-    const matches = this.search.search(this.registry.apps(), q);
-    for (const m of matches) {
-      if (!q && openIds.has(m.app.id)) continue;
-      list.push({
-        id: `app:${m.app.id}`,
-        group: 'Aplicaciones y capacidades',
-        title: m.app.name,
-        subtitle: m.matchedAction ? m.matchedAction.name : m.app.tagline,
-        icon: m.app.icon,
-        badge: openIds.has(m.app.id)
-          ? 'Abierta'
-          : this.preferences.isFavorite(m.app.id)
-            ? 'Favorita'
-            : undefined,
-        execute: () => this.workspace.openApp(m.app),
-      });
+    const hits = this.search.searchAll(this.registry.apps(), q).slice(0, 14);
+    for (const hit of hits) {
+      if (hit.kind === 'tool') {
+        list.push({
+          id: hit.id,
+          titleSegments: hit.titleSegments,
+          subtitle: `${hit.app.name} · ${hit.tool.description}`,
+          icon: hit.app.icon,
+          badge: openKeys.has(hit.tool.key)
+            ? 'Abierta'
+            : hit.tool.executable
+              ? 'Herramienta'
+              : hit.app.name,
+          execute: () => this.workspace.openTool(hit.app, hit.tool),
+        });
+      } else {
+        const key = `product:${hit.app.id}`;
+        if (!q && openKeys.has(key)) continue;
+        list.push({
+          id: hit.id,
+          titleSegments: hit.titleSegments,
+          subtitle: hit.app.tagline,
+          icon: hit.app.icon,
+          badge: openKeys.has(key)
+            ? 'Abierta'
+            : this.preferences.isFavorite(hit.app.id)
+              ? 'Favorito'
+              : 'Producto',
+          execute: () => this.workspace.openApp(hit.app),
+        });
+      }
     }
 
     const commands: PaletteItem[] = [
       {
         id: 'cmd:home',
-        group: 'Comandos',
-        title: 'Ir al inicio de Orbit',
-        subtitle: 'Mostrar catálogo sin cerrar aplicaciones abiertas',
+        titleSegments: [{ text: 'Ir al inicio de Orbit', matched: false }],
+        subtitle: 'Mostrar catálogo sin cerrar sesiones abiertas',
         iconName: 'orbit-home',
         execute: () => this.workspace.goHome(),
       },
       {
         id: 'cmd:theme',
-        group: 'Comandos',
-        title: 'Cambiar tema visual',
+        titleSegments: [{ text: 'Cambiar tema visual', matched: false }],
         subtitle: `Tema actual: ${this.preferences.theme()}`,
         iconName: 'orbit-moon',
         execute: () => this.preferences.cycleTheme(),
       },
       {
         id: 'cmd:settings',
-        group: 'Comandos',
-        title: 'Abrir configuración y diagnóstico PWA',
-        subtitle: 'Preferencias, instalación y estado del contenedor',
+        titleSegments: [{ text: 'Configuración y diagnóstico PWA', matched: false }],
+        subtitle: 'Preferencias locales, instalación y estado del contenedor',
         iconName: 'orbit-settings',
         execute: () => this.openSettings.emit(),
       },
@@ -299,8 +324,12 @@ export class CommandPaletteComponent {
     if (this.workspace.viewMode() === 'workspace') {
       commands.unshift({
         id: 'cmd:immersive',
-        group: 'Comandos',
-        title: this.workspace.immersive() ? 'Salir del modo inmersivo' : 'Activar modo inmersivo',
+        titleSegments: [
+          {
+            text: this.workspace.immersive() ? 'Salir del modo inmersivo' : 'Activar modo inmersivo',
+            matched: false,
+          },
+        ],
         subtitle: 'Mostrar u ocultar la barra de Orbit',
         iconName: 'orbit-maximize',
         execute: () => this.workspace.toggleImmersive(),
@@ -312,10 +341,8 @@ export class CommandPaletteComponent {
     } else {
       const qLower = q.toLowerCase();
       for (const cmd of commands) {
-        if (
-          cmd.title.toLowerCase().includes(qLower) ||
-          cmd.subtitle.toLowerCase().includes(qLower)
-        ) {
+        const title = cmd.titleSegments.map((s) => s.text).join('');
+        if (title.toLowerCase().includes(qLower) || cmd.subtitle.toLowerCase().includes(qLower)) {
           list.push(cmd);
         }
       }

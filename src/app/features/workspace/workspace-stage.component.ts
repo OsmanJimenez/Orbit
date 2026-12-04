@@ -14,10 +14,14 @@ import { WorkspaceService } from './workspace.service';
       [class.stage--immersive]="workspace.immersive()"
       [attr.aria-hidden]="workspace.viewMode() !== 'workspace'"
     >
-      @for (tab of workspace.tabs(); track tab.instanceId) {
+      <!-- Track by stable instanceId in immutable domOrderedTabs so tab reordering NEVER moves iframes -->
+      @for (tab of workspace.domOrderedTabs(); track tab.instanceId) {
         <orb-application-frame
           [tab]="tab"
-          [active]="workspace.viewMode() === 'workspace' && workspace.activeTabId() === tab.appId"
+          [active]="
+            workspace.viewMode() === 'workspace' &&
+            workspace.activeSessionKey() === tab.sessionKey
+          "
         />
       }
     </div>

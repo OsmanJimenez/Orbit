@@ -29,7 +29,7 @@ import { WorkspaceService } from '../../features/workspace/workspace.service';
         >
           <img [src]="active.app.icon" [alt]="''" width="20" height="20" class="mbar__icon" />
           <div class="mbar__meta">
-            <span class="mbar__name">{{ active.app.name }}</span>
+            <span class="mbar__name">{{ active.title }}</span>
             <span class="mbar__state">{{ stateLabel(active.state) }}</span>
           </div>
         </button>
@@ -60,7 +60,7 @@ import { WorkspaceService } from '../../features/workspace/workspace.service';
             <button
               type="button"
               role="menuitem"
-              (click)="menuOpen.set(false); requestReloadTab.emit(active.appId)"
+              (click)="menuOpen.set(false); requestReloadTab.emit(active.sessionKey)"
             >
               <atr-icon name="orbit-refresh" />
               Recargar
@@ -68,7 +68,7 @@ import { WorkspaceService } from '../../features/workspace/workspace.service';
             <button
               type="button"
               role="menuitem"
-              (click)="menuOpen.set(false); workspace.openExternally(active.app)"
+              (click)="menuOpen.set(false); workspace.openExternally(active.launchUrl)"
             >
               <atr-icon name="orbit-external" />
               Abrir externamente

@@ -1,0 +1,107 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "schemaVersion": 1,
+  "id": "ritvena",
+  "name": "Ritvena",
+  "tagline": "Estudio local de edición y automatización multimedia",
+  "description": "Editor modular de vídeo y audio 100% en navegador con WebCodecs, mediabunny y OfflineAudioContext. Recorta clips, divide automáticamente, agrega música, une vídeos y adapta formatos sin subir archivos.",
+  "baseUrl": "https://osmanjimenez.github.io/Ritvena/",
+  "repositoryUrl": "https://github.com/OsmanJimenez/Ritvena",
+  "category": "media",
+  "icon": "assets/apps/ritvena/icon.svg",
+  "cover": "assets/apps/ritvena/cover.svg",
+  "accentColor": "#F43F5E",
+  "compatibility": "compatible",
+  "compatibilityNote": "Procesa vídeo y audio localmente mediante WebCodecs y mediabunny sin requerir SharedArrayBuffer ni COOP/COEP. Soporta acceso directo por herramienta.",
+  "launch": {
+    "type": "iframe",
+    "instancePolicy": "per-tool",
+    "securityProfile": "media-studio"
+  },
+  "keywords": [
+    "video",
+    "vídeo",
+    "audio",
+    "editar",
+    "multimedia",
+    "cortar",
+    "musica",
+    "música",
+    "timeline",
+    "mp4",
+    "webcodecs"
+  ],
+  "capabilities": [
+    "6 herramientas multimedia con acceso directo por ruta hash",
+    "Procesamiento 100% local con WebCodecs y OfflineAudioContext",
+    "Sin dependencia de FFmpeg.wasm ni SharedArrayBuffer"
+  ],
+  "groups": [
+    {
+      "id": "cut",
+      "name": "Corte y división",
+      "tools": [
+        {
+          "id": "trim",
+          "name": "Cortar vídeo",
+          "description": "Recorta un fragmento exacto o elimina una sección sin pasos intermedios.",
+          "route": "#/trim",
+          "executable": true,
+          "keywords": ["cortar video", "recortar video", "recortar vídeo", "trim", "clip"]
+        },
+        {
+          "id": "split",
+          "name": "Dividir vídeo automáticamente",
+          "description": "Divide en intervalos fijos, aleatorios reproducibles, por cantidad o marcas de tiempo.",
+          "route": "#/split",
+          "executable": true,
+          "keywords": ["dividir video", "segmentar", "partes", "split"]
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "name": "Audio y música",
+      "tools": [
+        {
+          "id": "music",
+          "name": "Agregar música a vídeo",
+          "description": "Inserta una canción desde el segundo exacto, ajusta volúmenes y fundidos sin recodificar el vídeo.",
+          "route": "#/music",
+          "executable": true,
+          "keywords": ["agregar musica", "añadir musica", "poner cancion", "fondo musical", "soundtrack"]
+        },
+        {
+          "id": "audio",
+          "name": "Editar audio de vídeo",
+          "description": "Elimina el audio original, ajusta el volumen o extrae la pista sonora.",
+          "route": "#/audio",
+          "executable": true,
+          "keywords": ["editar audio", "silenciar video", "volumen", "quitar sonido"]
+        }
+      ]
+    },
+    {
+      "id": "compose",
+      "name": "Composición y formato",
+      "tools": [
+        {
+          "id": "merge",
+          "name": "Unir vídeos",
+          "description": "Combina varios clips en un solo archivo, reordénalos y recorta cada uno.",
+          "route": "#/merge",
+          "executable": true,
+          "keywords": ["unir videos", "juntar clips", "concatenar", "merge"]
+        },
+        {
+          "id": "resize",
+          "name": "Adaptar formato de vídeo",
+          "description": "Adapta a 9:16, 1:1, 4:5 o 16:9 con ajuste, relleno, fondo desenfocado o sólido.",
+          "route": "#/resize",
+          "executable": true,
+          "keywords": ["adaptar formato", "vertical", "reels", "tiktok", "aspect ratio"]
+        }
+      ]
+    }
+  ]
+}

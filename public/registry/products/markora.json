@@ -1,0 +1,60 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "schemaVersion": 1,
+  "id": "markora",
+  "name": "Markora",
+  "tagline": "Editor Markdown local-first con vista previa en vivo",
+  "description": "Entorno profesional de escritura Markdown con CodeMirror 6, vista dividida, diagramas Mermaid, editor visual de tablas GFM, formateo Prettier y persistencia local en IndexedDB.",
+  "baseUrl": "https://osmanjimenez.github.io/Markora/",
+  "repositoryUrl": "https://github.com/OsmanJimenez/Markora",
+  "category": "productivity",
+  "icon": "assets/apps/markora/icon.svg",
+  "cover": "assets/apps/markora/cover.svg",
+  "accentColor": "#F59E0B",
+  "compatibility": "compatible_with_limitations",
+  "compatibilityNote": "Aplicación de ruta única con base local Dexie/IndexedDB (markora-local-db). Opera en instancia única (per-product) para proteger borradores activos.",
+  "launch": {
+    "type": "iframe",
+    "instancePolicy": "per-product",
+    "securityProfile": "standard-tool"
+  },
+  "keywords": [
+    "markdown",
+    "editor",
+    "md",
+    "texto",
+    "codigo",
+    "tablas",
+    "prettier",
+    "mermaid",
+    "readme"
+  ],
+  "capabilities": [
+    "Editor CodeMirror 6 con lint y vista de diferencias (diff)",
+    "Vista dividida, lectura y enfoque con Mermaid en modo estricto",
+    "Editor visual de tablas GFM y pegado inteligente HTML a Markdown",
+    "Formateo con Prettier y esquema navegable H1–H6"
+  ],
+  "groups": [
+    {
+      "id": "writing",
+      "name": "Capacidades del editor",
+      "tools": [
+        {
+          "id": "markdown-editor",
+          "name": "Editar y previsualizar Markdown",
+          "description": "Escritura con CodeMirror 6, vista dividida en vivo y esquema H1–H6.",
+          "executable": false,
+          "keywords": ["editar markdown", "md", "readme", "escribir", "previsualizacion"]
+        },
+        {
+          "id": "gfm-tables",
+          "name": "Editor visual de tablas GFM y Prettier",
+          "description": "Crea y formatea tablas Markdown y bloques de código sin salir del documento.",
+          "executable": false,
+          "keywords": ["tablas", "gfm", "prettier", "formatear", "mermaid"]
+        }
+      ]
+    }
+  ]
+}

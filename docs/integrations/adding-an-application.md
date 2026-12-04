@@ -1,74 +1,67 @@
-# Cómo agregar una aplicación a Orbit
+# Cómo agregar un producto o herramienta a Orbit (Catálogo Modular v2)
 
-Incorporar una nueva aplicación no requiere modificar código Angular, rutas ni el motor de pestañas.
+Orbit utiliza un catálogo modular en `public/registry/` compuesto por un índice ligero (`index.json`), esquemas JSON (`schemas/`) y un manifiesto independiente por producto (`products/<id>.json`).
 
-## 1. Preparar recursos gráficos locales
+## 1. Agregar un nuevo producto
 
-Crea una carpeta en `public/assets/apps/<id>/` con:
-
-- `icon.svg` (48×48 recomendado).
-- `cover.svg` o `cover.webp` (relación 16:9, ej. 640×360).
-
-## 2. Registrar la aplicación en `public/registry/apps.json`
-
-Añade un objeto al arreglo `applications`:
+1. Crea los recursos locales en `public/assets/apps/<id>/` (`icon.svg` y `cover.svg` en relación 16:9).
+2. Crea `public/registry/products/<id>.json` siguiendo `public/registry/schemas/product.schema.json`:
 
 ```json
 {
-  "id": "mi-app",
-  "name": "Mi App",
+  "$schema": "../schemas/product.schema.json",
+  "schemaVersion": 1,
+  "id": "mi-producto",
+  "name": "Mi Producto",
   "tagline": "Resumen breve en una línea",
-  "description": "Descripción ampliada para el panel de detalles.",
-  "url": "https://mi-app.osmanjimenez.dev/",
-  "repositoryUrl": "https://github.com/OsmanJimenez/MiApp",
+  "description": "Descripción ampliada para la ficha dinámica del producto.",
+  "baseUrl": "https://mi-producto.osmanjimenez.dev/",
+  "repositoryUrl": "https://github.com/OsmanJimenez/MiProducto",
   "category": "utilities",
-  "icon": "assets/apps/mi-app/icon.svg",
-  "cover": "assets/apps/mi-app/cover.svg",
+  "icon": "assets/apps/mi-producto/icon.svg",
+  "cover": "assets/apps/mi-producto/cover.svg",
   "accentColor": "#2563EB",
-  "launchMode": "embedded",
   "compatibility": "compatible",
-  "compatibilityNote": "Nota breve verificada sobre compatibilidad.",
-  "iframePermissions": {
-    "allow": ["clipboard-write"],
-    "sandbox": ["allow-scripts", "allow-same-origin", "allow-forms", "allow-downloads"]
+  "launch": {
+    "type": "iframe",
+    "instancePolicy": "per-product",
+    "securityProfile": "standard-tool"
   },
   "keywords": ["palabra", "sinonimo"],
-  "capabilities": ["Capacidad principal 1"],
-  "actions": [
+  "capabilities": ["Capacidad principal"],
+  "groups": [
     {
-      "id": "accion-1",
-      "name": "Nombre visible de la acción",
-      "keywords": ["buscar", "accion"]
+      "id": "grupo-1",
+      "name": "Herramientas principales",
+      "tools": [
+        {
+          "id": "mi-herramienta",
+          "name": "Mi herramienta",
+          "description": "Qué hace esta herramienta.",
+          "route": "#/mi-herramienta",
+          "executable": true,
+          "keywords": ["buscar", "accion"]
+        }
+      ]
     }
   ]
 }
 ```
 
-> Si la aplicación usa un nuevo origen fuera de `osmanjimenez.github.io` o `*.osmanjimenez.dev`, debe autorizarse explícitamente en `src/app/core/security/url-validator.ts` y en la directiva `frame-src` de `src/index.html`.
+3. Registra `"products/mi-producto.json"` en `public/registry/index.json`.
 
-## 3. Validar antes de publicar
+## 2. Políticas de instancia y perfiles de seguridad
 
-```bash
-npm run verify
-```
+- **`instancePolicy`**:
+  - `per-product` (por defecto seguro): una sola instancia del producto. Obligatoria para apps con IndexedDB local compartido (`Trazena`, `Markora`).
+  - `per-tool`: permite abrir herramientas individuales del mismo producto en pestañas independientes. Solo habilitar tras verificar que la app no tiene conflictos de estado compartido (`Fluxen`, `Ritvena`).
+- **`securityProfile`** (perfiles estáticos compatibles con Angular `NG0910`):
+  - `standard-tool`, `media-studio`, `interactive-app`, `spatial-explorer`, `restricted`.
 
-El pipeline valida el esquema JSON, las URLs autorizadas y que existan todos los iconos y portadas referenciados en el build final.
+## 3. Agregar una herramienta a un producto existente
 
-## 4. Integración opcional: Orbit App Bridge (`orbit.bridge.v1`)
-
-Las aplicaciones que deseen informar estado en tiempo real a Orbit pueden enviar mensajes `postMessage` hacia `window.parent` con `targetOrigin = 'https://orbit.osmanjimenez.dev'`:
-
-- Desde la app hacia Orbit: `APP_READY`, `APP_BUSY`, `APP_IDLE`, `APP_DIRTY`, `APP_ERROR`, `APP_ROUTE_CHANGED`, `APP_REQUEST_FOCUS`, `APP_CLOSE_RESPONSE`.
-- Desde Orbit hacia la app: `HOST_INIT`, `HOST_THEME_CHANGED`, `HOST_VISIBILITY_CHANGED`, `HOST_CLOSE_REQUESTED`.
-
-Formato del mensaje:
-
-```json
-{
-  "protocol": "orbit.bridge.v1",
-  "type": "APP_BUSY",
-  "payload": { "reason": "Exportando vídeo" }
-}
-```
-
-Nunca se transmiten credenciales ni tokens por este canal.
+1. Verifica que la ruta exista realmente en el código fuente del producto (`#/ruta`, `?path=...` o ruta relativa).
+2. Añade la entrada en `groups[].tools[]` dentro de `public/registry/products/<id>.json`.
+   - Si tiene ruta verificada directa, usa `"executable": true` + `"route"`.
+   - Si es una capacidad informativa sin ruta propia (ej. `Markora`), usa `"executable": false`.
+3. Ejecuta `npm run verify` para validar esquemas, rutas, iconos y relevancia en Fuse.js.

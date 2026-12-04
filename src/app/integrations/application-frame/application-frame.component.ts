@@ -1,14 +1,17 @@
 import {
-  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   ElementRef,
   OnDestroy,
+  OnInit,
+  computed,
+  effect,
   inject,
   input,
   signal,
   viewChild,
 } from '@angular/core';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { AtralumeButton } from '@osmanjimenez/atralume/button';
 import { AtralumeIcon } from '@osmanjimenez/atralume/icon';
 import { validateAppUrl } from '../../core/security/url-validator';
@@ -23,16 +26,85 @@ import { AppBridgeService } from '../app-bridge/app-bridge.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="frame-host" [class.frame-host--active]="active()">
-      <div #frameContainer class="frame-container"></div>
-
-      @if (invalidUrl()) {
+      <!--
+        Explicit static security profiles satisfy Angular NG0910 without dynamic
+        bindings on sandbox/allow/referrerpolicy and enforce least privilege.
+      -->
+      @if (trustedUrl(); as url) {
+        @switch (securityProfile()) {
+          @case ('standard-tool') {
+            <iframe
+              #frameEl
+              class="frame-el"
+              [src]="url"
+              [title]="frameTitle()"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals"
+              allow="clipboard-read; clipboard-write"
+              referrerpolicy="strict-origin-when-cross-origin"
+              (load)="onLoad()"
+              (error)="onError()"
+            ></iframe>
+          }
+          @case ('media-studio') {
+            <iframe
+              #frameEl
+              class="frame-el"
+              [src]="url"
+              [title]="frameTitle()"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals"
+              allow="autoplay; fullscreen"
+              referrerpolicy="strict-origin-when-cross-origin"
+              (load)="onLoad()"
+              (error)="onError()"
+            ></iframe>
+          }
+          @case ('interactive-app') {
+            <iframe
+              #frameEl
+              class="frame-el"
+              [src]="url"
+              [title]="frameTitle()"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"
+              allow="clipboard-read; clipboard-write"
+              referrerpolicy="strict-origin-when-cross-origin"
+              (load)="onLoad()"
+              (error)="onError()"
+            ></iframe>
+          }
+          @case ('spatial-explorer') {
+            <iframe
+              #frameEl
+              class="frame-el"
+              [src]="url"
+              [title]="frameTitle()"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
+              allow="fullscreen; geolocation; gyroscope; accelerometer"
+              referrerpolicy="strict-origin-when-cross-origin"
+              (load)="onLoad()"
+              (error)="onError()"
+            ></iframe>
+          }
+          @default {
+            <iframe
+              #frameEl
+              class="frame-el"
+              [src]="url"
+              [title]="frameTitle()"
+              sandbox="allow-scripts"
+              referrerpolicy="no-referrer"
+              (load)="onLoad()"
+              (error)="onError()"
+            ></iframe>
+          }
+        }
+      } @else {
         <div class="frame-overlay" role="alert">
           <div class="frame-overlay__card">
             <atr-icon name="orbit-alert" class="frame-overlay__icon frame-overlay__icon--danger" />
-            <h3>No se puede abrir {{ tab().app.name }} dentro de Orbit</h3>
+            <h3>No se puede abrir {{ tab().title }} dentro de Orbit</h3>
             <p>La URL registrada no superó la validación de seguridad del contenedor.</p>
             <div class="frame-overlay__actions">
-              <button atrButton appearance="outlined" size="small" (click)="closeTab()">
+              <button atrButton appearance="outlined" size="small" type="button" (click)="closeTab()">
                 Cerrar pestaña
               </button>
             </div>
@@ -40,36 +112,38 @@ import { AppBridgeService } from '../app-bridge/app-bridge.service';
         </div>
       }
 
-      @if (tab().state === 'initializing' && !invalidUrl()) {
-        <div class="frame-overlay frame-overlay--loading" aria-live="polite">
-          <div class="frame-overlay__card">
-            <img
-              [src]="tab().app.icon"
-              [alt]="tab().app.name"
-              class="frame-overlay__app-icon"
-              width="40"
-              height="40"
-            />
-            <h3>Abriendo {{ tab().app.name }}</h3>
-            <p class="frame-overlay__sub">
-              @if (slowLoadDetected()) {
-                La aplicación está tardando más de lo habitual o podría restringir su ejecución embebida.
-              } @else {
-                Cargando instancia independiente en Orbit…
-              }
-            </p>
-            @if (slowLoadDetected()) {
-              <div class="frame-overlay__actions">
-                <button atrButton appearance="filled" size="small" (click)="openExternal()">
-                  <atr-icon name="orbit-external" />
-                  Abrir externamente
-                </button>
-                <button atrButton appearance="outlined" size="small" (click)="reloadTab()">
-                  <atr-icon name="orbit-refresh" />
-                  Reintentar
-                </button>
-              </div>
+      <!-- Non-blocking loading / timeout status strip (never hides a working app indefinitely) -->
+      @if ((tab().state === 'initializing' || tab().state === 'timeout') && !bannerDismissed() && trustedUrl()) {
+        <div
+          class="load-strip"
+          [class.load-strip--timeout]="tab().state === 'timeout'"
+          role="status"
+          aria-live="polite"
+        >
+          <div class="load-strip__info">
+            <img [src]="tab().app.icon" [alt]="''" width="18" height="18" class="load-strip__icon" />
+            @if (tab().state === 'timeout') {
+              <span>
+                <strong>{{ tab().title }}</strong> tarda más de lo esperado o no confirma su carga.
+              </span>
+            } @else {
+              <span>Cargando <strong>{{ tab().title }}</strong>…</span>
             }
+          </div>
+          <div class="load-strip__actions">
+            @if (tab().state === 'timeout') {
+              <button atrButton appearance="outlined" size="small" type="button" (click)="openExternal()">
+                <atr-icon name="orbit-external" />
+                Abrir externamente
+              </button>
+              <button atrButton appearance="outlined" size="small" type="button" (click)="reloadTab()">
+                <atr-icon name="orbit-refresh" />
+                Reintentar
+              </button>
+            }
+            <button atrButton appearance="text" size="small" type="button" (click)="bannerDismissed.set(true)">
+              Ocultar
+            </button>
           </div>
         </div>
       }
@@ -78,16 +152,19 @@ import { AppBridgeService } from '../app-bridge/app-bridge.service';
         <div class="frame-overlay" role="alert">
           <div class="frame-overlay__card">
             <atr-icon name="orbit-alert" class="frame-overlay__icon frame-overlay__icon--danger" />
-            <h3>No fue posible cargar {{ tab().app.name }}</h3>
+            <h3>No fue posible cargar {{ tab().title }}</h3>
             <p>{{ tab().errorMessage || 'Ocurrió un error al cargar la aplicación embebida.' }}</p>
             <div class="frame-overlay__actions">
-              <button atrButton appearance="filled" size="small" (click)="reloadTab()">
+              <button atrButton appearance="filled" size="small" type="button" (click)="reloadTab()">
                 <atr-icon name="orbit-refresh" />
                 Reintentar
               </button>
-              <button atrButton appearance="outlined" size="small" (click)="openExternal()">
+              <button atrButton appearance="outlined" size="small" type="button" (click)="openExternal()">
                 <atr-icon name="orbit-external" />
                 Abrir externamente
+              </button>
+              <button atrButton appearance="text" size="small" type="button" (click)="closeTab()">
+                Cerrar
               </button>
             </div>
           </div>
@@ -115,9 +192,54 @@ import { AppBridgeService } from '../app-bridge/app-bridge.service';
       z-index: 2;
     }
 
-    .frame-container {
+    .frame-el {
+      display: block;
       width: 100%;
       height: 100%;
+      border: 0;
+      background: var(--orb-bg);
+    }
+
+    .load-strip {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: calc(100% - 24px);
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: var(--orb-radius-md);
+      background: color-mix(in srgb, var(--orb-surface) 94%, transparent);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--orb-border-strong);
+      box-shadow: var(--orb-shadow-md);
+      font-size: 0.8125rem;
+      color: var(--orb-text);
+    }
+
+    .load-strip--timeout {
+      border-color: var(--orb-warning);
+    }
+
+    .load-strip__info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .load-strip__icon {
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .load-strip__actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .frame-overlay {
@@ -127,7 +249,7 @@ import { AppBridgeService } from '../app-bridge/app-bridge.service';
       place-items: center;
       padding: 24px;
       background: var(--orb-bg);
-      z-index: 5;
+      z-index: 7;
     }
 
     .frame-overlay__card {
@@ -159,10 +281,6 @@ import { AppBridgeService } from '../app-bridge/app-bridge.service';
       }
     }
 
-    .frame-overlay__app-icon {
-      border-radius: 10px;
-    }
-
     .frame-overlay__icon--danger {
       width: 28px;
       height: 28px;
@@ -178,106 +296,102 @@ import { AppBridgeService } from '../app-bridge/app-bridge.service';
     }
   `,
 })
-export class ApplicationFrameComponent implements AfterViewInit, OnDestroy {
+export class ApplicationFrameComponent implements OnInit, OnDestroy {
+  private readonly sanitizer = inject(DomSanitizer);
   private readonly workspace = inject(WorkspaceService);
   private readonly bridge = inject(AppBridgeService);
 
   readonly tab = input.required<WorkspaceTab>();
   readonly active = input<boolean>(false);
 
-  private readonly containerRef = viewChild.required<ElementRef<HTMLDivElement>>('frameContainer');
-  protected readonly slowLoadDetected = signal(false);
-  protected readonly invalidUrl = signal(false);
+  private readonly frameRef = viewChild<ElementRef<HTMLIFrameElement>>('frameEl');
+  protected readonly bannerDismissed = signal(false);
 
-  private iframeEl: HTMLIFrameElement | null = null;
+  // Primitive-memoized signals guarantee SafeResourceUrl is created ONCE per launchUrl
+  private readonly launchUrl = computed(() => this.tab().launchUrl);
+  protected readonly securityProfile = computed(() => this.tab().securityProfile);
+  protected readonly frameTitle = computed(() => this.tab().title);
+
+  protected readonly trustedUrl = computed<SafeResourceUrl | null>(() => {
+    const validation = validateAppUrl(this.launchUrl());
+    if (!validation.valid || !validation.normalizedUrl) {
+      return null;
+    }
+    return this.sanitizer.bypassSecurityTrustResourceUrl(validation.normalizedUrl);
+  });
+
   private slowTimer: ReturnType<typeof setTimeout> | null = null;
-  private mountedAppId = '';
+  private registeredEl: HTMLIFrameElement | null = null;
+  private mountedSessionKey = '';
   private mountedInstanceId = '';
 
-  ngAfterViewInit(): void {
-    const currentTab = this.tab();
-    this.mountedAppId = currentTab.appId;
-    this.mountedInstanceId = currentTab.instanceId;
+  constructor() {
+    effect(() => {
+      const el = this.frameRef()?.nativeElement ?? null;
+      const currentTab = this.tab();
+      if (el && el !== this.registeredEl) {
+        if (this.registeredEl) {
+          this.bridge.unregisterFrame(this.mountedSessionKey, this.registeredEl);
+        }
+        this.registeredEl = el;
+        this.mountedSessionKey = currentTab.sessionKey;
+        this.mountedInstanceId = currentTab.instanceId;
+        this.bridge.registerFrame(currentTab.sessionKey, currentTab.app.origin, el);
+      }
+    });
+  }
 
-    const validation = validateAppUrl(currentTab.app.url);
-    if (!validation.valid || !validation.normalizedUrl) {
-      this.invalidUrl.set(true);
-      return;
-    }
-
-    // Create iframe imperatively so sandbox/allow are set before src and Angular CD never mutates src
-    const iframe = document.createElement('iframe');
-    iframe.title = currentTab.app.name;
-    iframe.style.display = 'block';
-    iframe.style.width = '100%';
-    iframe.style.height = '100%';
-    iframe.style.border = '0';
-    iframe.style.background = 'var(--orb-bg)';
-    iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-    iframe.loading = 'eager';
-
-    const sandboxTokens = currentTab.app.iframePermissions.sandbox;
-    if (sandboxTokens.length > 0) {
-      iframe.setAttribute('sandbox', sandboxTokens.join(' '));
-    }
-    const allowTokens = currentTab.app.iframePermissions.allow;
-    if (allowTokens.length > 0) {
-      iframe.setAttribute('allow', allowTokens.join('; '));
-    }
-
-    iframe.addEventListener('load', () => this.onLoad());
-    iframe.addEventListener('error', () => this.onError());
-
-    iframe.src = validation.normalizedUrl;
-    this.iframeEl = iframe;
-    this.containerRef().nativeElement.appendChild(iframe);
-    this.bridge.registerFrame(currentTab.appId, currentTab.app.origin, iframe);
+  ngOnInit(): void {
+    const initial = this.tab();
+    this.mountedSessionKey = initial.sessionKey;
+    this.mountedInstanceId = initial.instanceId;
 
     this.slowTimer = setTimeout(() => {
-      if (this.tab().state === 'initializing') {
-        this.slowLoadDetected.set(true);
-      }
-    }, 9000);
+      this.workspace.markFrameTimeout(this.mountedSessionKey, this.mountedInstanceId);
+    }, 6500);
   }
 
   ngOnDestroy(): void {
     if (this.slowTimer) {
       clearTimeout(this.slowTimer);
     }
-    if (this.iframeEl) {
-      this.bridge.unregisterFrame(this.mountedAppId, this.iframeEl);
-      this.iframeEl.remove();
-      this.iframeEl = null;
+    if (this.registeredEl) {
+      this.bridge.unregisterFrame(this.mountedSessionKey, this.registeredEl);
+      this.registeredEl = null;
     }
   }
 
-  protected reloadTab(): void {
-    this.workspace.reloadTab(this.tab().appId);
-  }
-
-  protected openExternal(): void {
-    this.workspace.openExternally(this.tab().app);
-  }
-
-  protected closeTab(): void {
-    this.workspace.closeTab(this.tab().appId);
-  }
-
-  private onLoad(): void {
+  protected onLoad(): void {
     if (this.slowTimer) {
       clearTimeout(this.slowTimer);
       this.slowTimer = null;
     }
-    this.slowLoadDetected.set(false);
-    this.workspace.markFrameLoaded(this.mountedAppId, this.mountedInstanceId);
-    this.bridge.notifyFrameLoaded(this.mountedAppId);
+    this.bannerDismissed.set(true);
+    this.workspace.markFrameLoaded(this.mountedSessionKey, this.mountedInstanceId);
+    this.bridge.notifyFrameLoaded(this.mountedSessionKey);
   }
 
-  private onError(): void {
+  protected onError(): void {
+    if (this.slowTimer) {
+      clearTimeout(this.slowTimer);
+      this.slowTimer = null;
+    }
     this.workspace.markFrameError(
-      this.mountedAppId,
+      this.mountedSessionKey,
       this.mountedInstanceId,
       'El navegador no pudo completar la carga del marco embebido.',
     );
+  }
+
+  protected reloadTab(): void {
+    this.workspace.reloadTab(this.tab().sessionKey);
+  }
+
+  protected openExternal(): void {
+    this.workspace.openExternally(this.tab().launchUrl);
+  }
+
+  protected closeTab(): void {
+    this.workspace.closeTab(this.tab().sessionKey);
   }
 }

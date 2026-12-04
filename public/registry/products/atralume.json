@@ -1,0 +1,85 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "schemaVersion": 1,
+  "id": "atralume",
+  "name": "Atralume",
+  "tagline": "Sistema de diseño Angular, tokens y catálogo Storybook",
+  "description": "Documentación viva e interactiva del sistema de diseño Atralume: 62 componentes Angular standalone, tokens DTCG, explorador de iconos, temas claro/oscuro y guías WCAG.",
+  "baseUrl": "https://atralume.osmanjimenez.dev/",
+  "repositoryUrl": "https://github.com/OsmanJimenez/Atralume",
+  "category": "development",
+  "icon": "assets/apps/atralume/icon.svg",
+  "cover": "assets/apps/atralume/cover.svg",
+  "accentColor": "#8B5CF6",
+  "compatibility": "compatible",
+  "compatibilityNote": "Storybook estático publicado en dominio propio. Enlaces profundos verificados mediante ?path=/docs/... y ?path=/story/....",
+  "launch": {
+    "type": "iframe",
+    "instancePolicy": "per-product",
+    "securityProfile": "interactive-app"
+  },
+  "keywords": [
+    "angular",
+    "componentes",
+    "design system",
+    "sistema de diseño",
+    "storybook",
+    "tokens",
+    "iconos",
+    "ui",
+    "taiga"
+  ],
+  "capabilities": [
+    "62 entrypoints públicos de componentes Angular standalone",
+    "Tokens DTCG con temas claro, oscuro y sistema",
+    "Explorador de iconos y documentación Storybook interactiva"
+  ],
+  "groups": [
+    {
+      "id": "docs",
+      "name": "Guías y fundamentos",
+      "tools": [
+        {
+          "id": "getting-started",
+          "name": "Primeros pasos en Angular",
+          "description": "Instalación, configuración de provideAtralume y estilos base.",
+          "route": "?path=/docs/atralume-getting-started--docs",
+          "executable": true,
+          "keywords": ["angular", "instalar", "getting started", "guia"]
+        },
+        {
+          "id": "foundations",
+          "name": "Fundamentos y tokens DTCG",
+          "description": "Color, tipografía, espaciado, forma, elevación, motion y superficies.",
+          "route": "?path=/docs/foundations-overview--docs",
+          "executable": true,
+          "keywords": ["tokens", "colores", "tipografia", "espaciado", "fundamentos"]
+        },
+        {
+          "id": "theming",
+          "name": "Temas claro, oscuro y marca",
+          "description": "Configuración de data-atr-theme, scopes y contraste.",
+          "route": "?path=/docs/atralume-theming--docs",
+          "executable": true,
+          "keywords": ["temas", "dark mode", "theming", "css"]
+        },
+        {
+          "id": "icon-explorer",
+          "name": "Explorador de iconos",
+          "description": "Galería interactiva de iconos estructurados integrados en Atralume.",
+          "route": "?path=/story/foundations-icon-explorer--gallery",
+          "executable": true,
+          "keywords": ["iconos", "svg", "icon explorer", "componentes angular"]
+        },
+        {
+          "id": "atoms-overview",
+          "name": "Catálogo de componentes base",
+          "description": "Vista general interactiva de átomos y controles Angular.",
+          "route": "?path=/story/atralume-atoms--overview",
+          "executable": true,
+          "keywords": ["componentes angular", "botones", "atomos", "storybook", "ui"]
+        }
+      ]
+    }
+  ]
+}

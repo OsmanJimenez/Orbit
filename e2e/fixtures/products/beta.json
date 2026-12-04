@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "beta",
+  "name": "Beta Media",
+  "tagline": "Controlled test product B",
+  "description": "Controlled iframe preservation test application B.",
+  "baseUrl": "http://127.0.0.1:4351/e2e-fixtures/test-app.html?name=Beta",
+  "category": "media",
+  "icon": "assets/apps/ritvena/icon.svg",
+  "cover": "assets/apps/ritvena/cover.svg",
+  "accentColor": "#F43F5E",
+  "compatibility": "compatible",
+  "launch": {
+    "type": "iframe",
+    "instancePolicy": "per-product",
+    "securityProfile": "media-studio"
+  },
+  "keywords": ["beta", "video", "cortar"],
+  "capabilities": ["Procesamiento multimedia"],
+  "groups": []
+}

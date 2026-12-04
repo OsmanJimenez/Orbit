@@ -1,0 +1,247 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "schemaVersion": 1,
+  "id": "fluxen",
+  "name": "Fluxen",
+  "tagline": "Suite local de conversión y utilidades de archivos",
+  "description": "Herramientas 100% locales en navegador para manipular PDF, convertir y comprimir imágenes, transformar documentos Office, procesar vídeo/audio, gestionar ZIP, convertir CSV/JSON e inspeccionar archivos sin subir nada a servidores.",
+  "baseUrl": "https://osmanjimenez.github.io/Fluxen/",
+  "repositoryUrl": "https://github.com/OsmanJimenez/Fluxen",
+  "category": "utilities",
+  "icon": "assets/apps/fluxen/icon.svg",
+  "cover": "assets/apps/fluxen/cover.svg",
+  "accentColor": "#4F46E5",
+  "compatibility": "compatible",
+  "compatibilityNote": "Procesamiento 100% local sin backend ni IndexedDB compartido. Permite sesiones independientes por herramienta (per-tool).",
+  "launch": {
+    "type": "iframe",
+    "instancePolicy": "per-tool",
+    "securityProfile": "standard-tool"
+  },
+  "keywords": [
+    "archivos",
+    "pdf",
+    "convertir",
+    "comprimir",
+    "imagenes",
+    "zip",
+    "csv",
+    "json",
+    "office",
+    "hash",
+    "utilidades"
+  ],
+  "capabilities": [
+    "18 herramientas locales con acceso directo por ruta hash",
+    "Procesamiento 100% en navegador sin subir archivos",
+    "Sesiones independientes por herramienta en Orbit"
+  ],
+  "groups": [
+    {
+      "id": "pdf",
+      "name": "Herramientas PDF",
+      "tools": [
+        {
+          "id": "pdf-merge",
+          "name": "Unir y organizar PDF",
+          "description": "Combina varios PDFs con miniaturas, reordenamiento de páginas, rotación y exclusión.",
+          "route": "#/tool/pdf-merge",
+          "executable": true,
+          "keywords": ["unir pdf", "fusionar documentos", "combinar pdf", "juntar pdf", "merge"]
+        },
+        {
+          "id": "pdf-split",
+          "name": "Dividir PDF",
+          "description": "Extrae páginas por selección visual, rangos o bloques fijos.",
+          "route": "#/tool/pdf-split",
+          "executable": true,
+          "keywords": ["dividir pdf", "separar paginas", "extraer pdf", "split"]
+        },
+        {
+          "id": "pdf-rotate",
+          "name": "Rotar páginas PDF",
+          "description": "Rota páginas individuales o documentos en lote de forma no destructiva.",
+          "route": "#/tool/pdf-rotate",
+          "executable": true,
+          "keywords": ["rotar pdf", "girar paginas", "orientacion"]
+        },
+        {
+          "id": "pdf-to-images",
+          "name": "PDF a imágenes",
+          "description": "Renderiza páginas PDF a PNG, JPG o WebP localmente con PDF.js.",
+          "route": "#/tool/pdf-to-images",
+          "executable": true,
+          "keywords": ["pdf a png", "pdf a jpg", "exportar paginas", "comprimir pdf"]
+        },
+        {
+          "id": "images-to-pdf",
+          "name": "Imágenes a PDF",
+          "description": "Agrupa PNG, JPG o WebP en un documento PDF multipágina.",
+          "route": "#/tool/images-to-pdf",
+          "executable": true,
+          "keywords": ["imagenes a pdf", "fotos a pdf", "crear pdf", "comprimir pdf"]
+        }
+      ]
+    },
+    {
+      "id": "images",
+      "name": "Imágenes",
+      "tools": [
+        {
+          "id": "image-convert",
+          "name": "Convertir imágenes",
+          "description": "Conversor universal entre PNG, JPG y WebP con control de calidad y fondo.",
+          "route": "#/tool/image-convert",
+          "executable": true,
+          "keywords": ["png a jpg", "jpg a webp", "convertir imagen", "formato imagen"]
+        },
+        {
+          "id": "image-compress",
+          "name": "Comprimir imágenes",
+          "description": "Reduce el peso de imágenes con comparación visual antes y después.",
+          "route": "#/tool/image-compress",
+          "executable": true,
+          "keywords": ["comprimir imagen", "reducir peso", "optimizar fotos", "comprimir"]
+        },
+        {
+          "id": "image-resize",
+          "name": "Redimensionar imágenes",
+          "description": "Cambia dimensiones por píxeles o porcentaje manteniendo proporción.",
+          "route": "#/tool/image-resize",
+          "executable": true,
+          "keywords": ["redimensionar", "cambiar tamano", "escalar imagen", "resize"]
+        }
+      ]
+    },
+    {
+      "id": "office",
+      "name": "Documentos Office",
+      "tools": [
+        {
+          "id": "word-to-pdf",
+          "name": "Word (DOCX) a PDF",
+          "description": "Reconstrucción estructural local de documentos DOCX a PDF paginado.",
+          "route": "#/tool/word-to-pdf",
+          "executable": true,
+          "keywords": ["word a pdf", "docx a pdf", "documento", "office"]
+        },
+        {
+          "id": "pptx-to-pdf",
+          "name": "PowerPoint (PPTX) a PDF",
+          "description": "Convierte presentaciones PPTX a PDF 16:9 localmente.",
+          "route": "#/tool/pptx-to-pdf",
+          "executable": true,
+          "keywords": ["powerpoint a pdf", "pptx a pdf", "diapositivas"]
+        },
+        {
+          "id": "excel-to-pdf",
+          "name": "Excel (XLSX) a PDF",
+          "description": "Exporta hojas de cálculo XLSX a tablas paginadas en PDF.",
+          "route": "#/tool/excel-to-pdf",
+          "executable": true,
+          "keywords": ["excel a pdf", "xlsx a pdf", "hoja de calculo"]
+        }
+      ]
+    },
+    {
+      "id": "media",
+      "name": "Vídeo y Audio",
+      "tools": [
+        {
+          "id": "video-convert",
+          "name": "Convertir vídeo",
+          "description": "Convierte MP4, WebM, MOV o MKV a MP4/WebM con WebCodecs.",
+          "route": "#/tool/video-convert",
+          "executable": true,
+          "keywords": ["convertir video", "mp4", "webm", "mov"]
+        },
+        {
+          "id": "video-compress",
+          "name": "Comprimir vídeo",
+          "description": "Reduce el peso de vídeos ajustando resolución y bitrate localmente.",
+          "route": "#/tool/video-compress",
+          "executable": true,
+          "keywords": ["comprimir video", "reducir video", "bitrate"]
+        },
+        {
+          "id": "video-extract-audio",
+          "name": "Extraer audio de vídeo",
+          "description": "Extrae la pista de audio de un vídeo a WAV, M4A u OGG.",
+          "route": "#/tool/video-extract-audio",
+          "executable": true,
+          "keywords": ["extraer audio", "sacar audio", "video a audio"]
+        },
+        {
+          "id": "audio-convert",
+          "name": "Convertir audio",
+          "description": "Convierte MP3, WAV, FLAC, OGG o M4A a WAV, M4A u OGG.",
+          "route": "#/tool/audio-convert",
+          "executable": true,
+          "keywords": ["convertir audio", "mp3", "wav", "ogg", "m4a"]
+        }
+      ]
+    },
+    {
+      "id": "archives-data",
+      "name": "Comprimidos, Datos y Utilidades",
+      "tools": [
+        {
+          "id": "zip-create",
+          "name": "Crear archivo ZIP",
+          "description": "Empaqueta múltiples archivos en un ZIP con nivel de compresión configurable.",
+          "route": "#/tool/zip-create",
+          "executable": true,
+          "keywords": ["crear zip", "comprimir archivos", "empaquetar", "comprimir documentos"]
+        },
+        {
+          "id": "zip-extract",
+          "name": "Explorar y extraer ZIP",
+          "description": "Inspecciona y extrae archivos selectivamente con protección anti Zip-Slip.",
+          "route": "#/tool/zip-extract",
+          "executable": true,
+          "keywords": ["descomprimir zip", "extraer zip", "abrir zip"]
+        },
+        {
+          "id": "csv-to-json",
+          "name": "CSV a JSON",
+          "description": "Previsualiza tablas CSV y las convierte a JSON (RFC 4180).",
+          "route": "#/tool/csv-to-json",
+          "executable": true,
+          "keywords": ["csv a json", "convertir csv", "datos"]
+        },
+        {
+          "id": "json-to-csv",
+          "name": "JSON a CSV",
+          "description": "Valida JSON y exporta colecciones a CSV o TSV.",
+          "route": "#/tool/json-to-csv",
+          "executable": true,
+          "keywords": ["json a csv", "exportar csv", "tabla"]
+        },
+        {
+          "id": "xlsx-to-csv",
+          "name": "XLSX a CSV",
+          "description": "Explora hojas Excel (.xlsx) y exporta una o todas las hojas a CSV.",
+          "route": "#/tool/xlsx-to-csv",
+          "executable": true,
+          "keywords": ["excel a csv", "xlsx a csv"]
+        },
+        {
+          "id": "file-inspect",
+          "name": "Inspección de archivos",
+          "description": "Detecta formato real por firma binaria (magic bytes), MIME y cabecera hex.",
+          "route": "#/tool/file-inspect",
+          "executable": true,
+          "keywords": ["inspeccionar archivo", "magic bytes", "mime", "hex"]
+        },
+        {
+          "id": "hash-sha256",
+          "name": "Cálculo SHA-256",
+          "description": "Calcula y verifica hashes SHA-256/512/384/1 con Web Crypto API.",
+          "route": "#/tool/hash-sha256",
+          "executable": true,
+          "keywords": ["sha256", "hash", "checksum", "integridad"]
+        }
+      ]
+    }
+  ]
+}

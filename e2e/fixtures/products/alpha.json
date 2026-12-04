@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "alpha",
+  "name": "Alpha Studio",
+  "tagline": "Controlled test product A (per-tool)",
+  "description": "Controlled iframe preservation test application A supporting independent per-tool sessions.",
+  "baseUrl": "http://127.0.0.1:4351/e2e-fixtures/test-app.html",
+  "category": "utilities",
+  "icon": "assets/apps/fluxen/icon.svg",
+  "cover": "assets/apps/fluxen/cover.svg",
+  "accentColor": "#4F46E5",
+  "compatibility": "compatible",
+  "launch": {
+    "type": "iframe",
+    "instancePolicy": "per-tool",
+    "securityProfile": "standard-tool"
+  },
+  "keywords": ["alpha", "pdf", "archivos"],
+  "capabilities": ["Preservación por herramienta"],
+  "groups": [
+    {
+      "id": "pdf",
+      "name": "Herramientas PDF",
+      "tools": [
+        {
+          "id": "merge-pdf",
+          "name": "Unir PDF",
+          "description": "Combinar documentos PDF en una sesión independiente.",
+          "route": "?name=Alpha-Merge",
+          "executable": true,
+          "keywords": ["unir pdf", "combinar"]
+        },
+        {
+          "id": "compress-pdf",
+          "name": "Comprimir PDF",
+          "description": "Comprimir archivos en una segunda sesión independiente.",
+          "route": "?name=Alpha-Compress",
+          "executable": true,
+          "keywords": ["comprimir pdf", "reducir"]
+        }
+      ]
+    }
+  ]
+}

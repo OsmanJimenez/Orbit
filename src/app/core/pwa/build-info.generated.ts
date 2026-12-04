@@ -8,7 +8,7 @@ export interface OrbitBuildInfo {
 
 export const ORBIT_BUILD_INFO: OrbitBuildInfo = {
   "version": "1.0.0",
-  "commit": "local",
+  "commit": "909a7a4",
   "branch": "main",
-  "builtAt": "2026-12-04T18:33:07.056Z"
+  "builtAt": "2026-12-04T18:48:19.220Z"
 } as const;

@@ -1,0 +1,85 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "schemaVersion": 1,
+  "id": "trazena",
+  "name": "Trazena",
+  "tagline": "Base de conocimiento conectada y documentos locales",
+  "description": "Espacio de trabajo para redactar documentos estructurados, notas diarias, diagramas Mermaid y fórmulas KaTeX con almacenamiento local-first en IndexedDB y sincronización opcional con Identra.",
+  "baseUrl": "https://osmanjimenez.github.io/Trazena/",
+  "repositoryUrl": "https://github.com/OsmanJimenez/Trazena",
+  "category": "productivity",
+  "icon": "assets/apps/trazena/icon.svg",
+  "cover": "assets/apps/trazena/cover.svg",
+  "accentColor": "#10B981",
+  "compatibility": "compatible_with_limitations",
+  "compatibilityNote": "Usa bóveda local IndexedDB (trazena_vault_v1) y autenticación Identra. Mantiene política de instancia única (per-product) para evitar conflictos de escritura concurrente; el almacenamiento queda particionado dentro de Orbit.",
+  "launch": {
+    "type": "iframe",
+    "instancePolicy": "per-product",
+    "securityProfile": "interactive-app"
+  },
+  "keywords": [
+    "notas",
+    "conocimiento",
+    "documentos",
+    "wiki",
+    "guardar conocimiento",
+    "diario",
+    "plantillas",
+    "mermaid",
+    "katex"
+  ],
+  "capabilities": [
+    "Editor TipTap con bloques, Mermaid y KaTeX",
+    "Almacenamiento local-first en IndexedDB con sincronización opcional",
+    "Notas diarias, plantillas, recordatorios y salud del conocimiento"
+  ],
+  "groups": [
+    {
+      "id": "knowledge",
+      "name": "Espacio de conocimiento",
+      "tools": [
+        {
+          "id": "daily-notes",
+          "name": "Notas diarias",
+          "description": "Registro diario por calendario local con plantilla configurable.",
+          "route": "daily",
+          "executable": true,
+          "keywords": ["diario", "notas diarias", "apuntes", "guardar conocimiento"]
+        },
+        {
+          "id": "explore",
+          "name": "Explorar conocimiento",
+          "description": "Explorador global de documentos, nodos conectados y vistas guardadas.",
+          "route": "explore",
+          "executable": true,
+          "keywords": ["explorar", "buscar notas", "wiki", "documentos"]
+        },
+        {
+          "id": "templates",
+          "name": "Plantillas de documentos",
+          "description": "Biblioteca y gestión de plantillas reutilizables.",
+          "route": "templates",
+          "executable": true,
+          "keywords": ["plantillas", "templates", "formato"]
+        },
+        {
+          "id": "knowledge-health",
+          "name": "Salud del conocimiento",
+          "description": "Diagnóstico de enlaces rotos, páginas huérfanas y revisiones pendientes.",
+          "route": "health",
+          "executable": true,
+          "keywords": ["salud", "enlaces rotos", "auditoria", "revisiones"]
+        },
+        {
+          "id": "reminders",
+          "name": "Recordatorios y revisiones",
+          "description": "Seguimiento de recordatorios y documentos por revisar.",
+          "route": "reminders",
+          "executable": true,
+          "keywords": ["recordatorios", "pendientes", "revisiones"]
+        }
+      ]
+    }
+  ]
+}

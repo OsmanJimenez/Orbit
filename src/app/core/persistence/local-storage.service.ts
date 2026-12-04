@@ -8,29 +8,37 @@ export interface RecentAppEntry {
   readonly lastOpenedAt: string;
 }
 
+export interface PersistedSessionTab {
+  readonly productId: string;
+  readonly toolId?: string;
+}
+
 export interface PersistedSession {
-  readonly tabIds: readonly string[];
-  readonly activeTabId: string | null;
+  readonly tabs: readonly PersistedSessionTab[];
+  readonly activeSessionKey: string | null;
   readonly savedAt: string;
 }
 
 export interface OrbitPersistedState {
-  readonly schemaVersion: 1;
+  readonly schemaVersion: 2;
   readonly theme: OrbitTheme;
   readonly cardDensity: CardDensity;
   readonly favorites: readonly string[];
+  readonly favoriteTools: readonly string[];
   readonly recents: readonly RecentAppEntry[];
   readonly lastSession: PersistedSession | null;
   readonly installBannerDismissedAt: string | null;
 }
 
-const STORAGE_KEY = 'orbit.state.v1';
+const STORAGE_KEY_V2 = 'orbit.state.v2';
+const LEGACY_STORAGE_KEY_V1 = 'orbit.state.v1';
 
 export const DEFAULT_ORBIT_STATE: OrbitPersistedState = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   theme: 'system',
   cardDensity: 'comfortable',
   favorites: [],
+  favoriteTools: [],
   recents: [],
   lastSession: null,
   installBannerDismissedAt: null,
@@ -60,6 +68,16 @@ export function migratePersistedState(raw: unknown): OrbitPersistedState {
       )
     : [];
 
+  const favoriteTools = Array.isArray(obj['favoriteTools'])
+    ? Array.from(
+        new Set(
+          obj['favoriteTools'].filter(
+            (key): key is string => typeof key === 'string' && key.startsWith('tool:'),
+          ),
+        ),
+      )
+    : [];
+
   const recents: RecentAppEntry[] = Array.isArray(obj['recents'])
     ? obj['recents']
         .filter(
@@ -75,13 +93,38 @@ export function migratePersistedState(raw: unknown): OrbitPersistedState {
   let lastSession: PersistedSession | null = null;
   if (obj['lastSession'] && typeof obj['lastSession'] === 'object') {
     const sess = obj['lastSession'] as Record<string, unknown>;
-    const tabIds = Array.isArray(sess['tabIds'])
-      ? sess['tabIds'].filter((id): id is string => typeof id === 'string' && id.length > 0)
-      : [];
-    const activeTabId = typeof sess['activeTabId'] === 'string' ? sess['activeTabId'] : null;
     const savedAt = typeof sess['savedAt'] === 'string' ? sess['savedAt'] : new Date().toISOString();
-    if (tabIds.length > 0) {
-      lastSession = { tabIds, activeTabId, savedAt };
+
+    if (Array.isArray(sess['tabs'])) {
+      const tabs = sess['tabs']
+        .filter(
+          (t): t is PersistedSessionTab =>
+            !!t &&
+            typeof t === 'object' &&
+            typeof (t as Record<string, unknown>)['productId'] === 'string',
+        )
+        .map((t) => ({
+          productId: t.productId,
+          toolId: typeof t.toolId === 'string' ? t.toolId : undefined,
+        }));
+      const activeSessionKey =
+        typeof sess['activeSessionKey'] === 'string' ? sess['activeSessionKey'] : null;
+      if (tabs.length > 0) {
+        lastSession = { tabs, activeSessionKey, savedAt };
+      }
+    } else if (Array.isArray(sess['tabIds'])) {
+      // Non-destructive migration from Phase 1 v1 session format
+      const tabs: PersistedSessionTab[] = sess['tabIds']
+        .filter((id): id is string => typeof id === 'string' && id.length > 0)
+        .map((productId) => ({ productId }));
+      const activeTabId = typeof sess['activeTabId'] === 'string' ? sess['activeTabId'] : null;
+      if (tabs.length > 0) {
+        lastSession = {
+          tabs,
+          activeSessionKey: activeTabId ? `product:${activeTabId}` : null,
+          savedAt,
+        };
+      }
     }
   }
 
@@ -89,10 +132,11 @@ export function migratePersistedState(raw: unknown): OrbitPersistedState {
     typeof obj['installBannerDismissedAt'] === 'string' ? obj['installBannerDismissedAt'] : null;
 
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     theme,
     cardDensity,
     favorites,
+    favoriteTools,
     recents,
     lastSession,
     installBannerDismissedAt,
@@ -106,9 +150,18 @@ export class LocalStorageService {
       return { ...DEFAULT_ORBIT_STATE };
     }
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return { ...DEFAULT_ORBIT_STATE };
-      return migratePersistedState(JSON.parse(raw));
+      const rawV2 = window.localStorage.getItem(STORAGE_KEY_V2);
+      if (rawV2) {
+        return migratePersistedState(JSON.parse(rawV2));
+      }
+      // Seamless non-destructive migration from Phase 1 (orbit.state.v1)
+      const rawV1 = window.localStorage.getItem(LEGACY_STORAGE_KEY_V1);
+      if (rawV1) {
+        const migrated = migratePersistedState(JSON.parse(rawV1));
+        this.writeState(migrated);
+        return migrated;
+      }
+      return { ...DEFAULT_ORBIT_STATE };
     } catch {
       return { ...DEFAULT_ORBIT_STATE };
     }
@@ -119,7 +172,7 @@ export class LocalStorageService {
       return;
     }
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(state));
     } catch {
       // Ignore quota or privacy mode errors gracefully
     }

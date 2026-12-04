@@ -23,7 +23,7 @@
       "updateMode": "prefetch",
       "resources": {
         "files": [
-          "/registry/apps.json",
+          "/registry/**",
           "/assets/**"
         ]
       }

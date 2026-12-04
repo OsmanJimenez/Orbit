@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { AtralumeIconButton } from '@osmanjimenez/atralume/icon-button';
 import { AtralumeIcon } from '@osmanjimenez/atralume/icon';
-import { AppAction, OrbitApp } from '../../core/registry/app-registry.models';
 import { CardDensity } from '../../core/persistence/local-storage.service';
+import { OrbitApp, ProductTool } from '../../core/registry/app-registry.models';
 
 @Component({
   selector: 'orb-app-card',
@@ -28,7 +28,8 @@ import { CardDensity } from '../../core/persistence/local-storage.service';
               [src]="app().cover"
               [alt]="'Portada de ' + app().name"
               class="card__cover-img"
-              loading="lazy"
+              [attr.loading]="priority() ? 'eager' : 'lazy'"
+              [attr.fetchpriority]="priority() ? 'high' : null"
               decoding="async"
             />
           } @else {
@@ -44,7 +45,7 @@ import { CardDensity } from '../../core/persistence/local-storage.service';
             </span>
           }
 
-          @if (app().launchMode === 'external') {
+          @if (app().launch.type === 'external') {
             <span class="card__external-pill">Externa</span>
           }
         </div>
@@ -52,21 +53,22 @@ import { CardDensity } from '../../core/persistence/local-storage.service';
 
       <div class="card__body">
         <div class="card__head">
-          <button
-            type="button"
-            class="card__title-btn"
-            (click)="open.emit(app())"
-          >
+          <button type="button" class="card__title-btn" (click)="open.emit(app())">
             <img
               [src]="app().icon"
               [alt]="''"
               class="card__icon"
               width="32"
               height="32"
-              loading="lazy"
+              [attr.loading]="priority() ? 'eager' : 'lazy'"
             />
             <div class="card__titles">
-              <h3 class="card__name">{{ app().name }}</h3>
+              <div class="card__name-row">
+                <h3 class="card__name">{{ app().name }}</h3>
+                @if (app().tools.length > 0) {
+                  <span class="card__tool-count orb-mono">{{ app().tools.length }}</span>
+                }
+              </div>
               <p class="card__tagline">{{ app().tagline }}</p>
             </div>
           </button>
@@ -90,7 +92,8 @@ import { CardDensity } from '../../core/persistence/local-storage.service';
             <button
               atrIconButton
               type="button"
-              [attr.aria-label]="'Detalles de ' + app().name"
+              [attr.aria-label]="'Ficha y herramientas de ' + app().name"
+              title="Ver herramientas y detalles"
               (click)="inspect.emit(app())"
             >
               <atr-icon name="orbit-info" />
@@ -98,10 +101,10 @@ import { CardDensity } from '../../core/persistence/local-storage.service';
           </div>
         </div>
 
-        @if (matchedAction(); as action) {
-          <button type="button" class="card__match" (click)="open.emit(app())">
+        @if (matchedTool(); as tool) {
+          <button type="button" class="card__match" (click)="openTool.emit({ app: app(), tool })">
             <span class="card__match-dot" aria-hidden="true"></span>
-            <span class="card__match-text">{{ action.name }}</span>
+            <span class="card__match-text">{{ tool.name }}</span>
           </button>
         }
       </div>
@@ -126,7 +129,7 @@ import { CardDensity } from '../../core/persistence/local-storage.service';
     }
 
     .card--open {
-      border-color: color-mix(in srgb, var(--card-accent, var(--orb-accent)) 45%, var(--orb-border));
+      border-color: color-mix(in srgb, var(--card-accent, var(--orb-accent)) 48%, var(--orb-border));
     }
 
     .card__cover-btn {
@@ -182,13 +185,12 @@ import { CardDensity } from '../../core/persistence/local-storage.service';
       height: 24px;
       padding: 0 10px;
       border-radius: 999px;
-      background: rgba(11, 15, 23, 0.78);
+      background: rgba(11, 15, 23, 0.8);
       backdrop-filter: blur(8px);
       border: 1px solid rgba(255, 255, 255, 0.14);
       color: #f8fafc;
       font-size: 11px;
       font-weight: 500;
-      letter-spacing: 0.01em;
     }
 
     .card__session-dot {
@@ -245,12 +247,27 @@ import { CardDensity } from '../../core/persistence/local-storage.service';
       gap: 2px;
     }
 
+    .card__name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
     .card__name {
       margin: 0;
       font-size: 0.96875rem;
       font-weight: 600;
       color: var(--orb-text);
       line-height: 1.3;
+    }
+
+    .card__tool-count {
+      font-size: 0.6875rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--orb-surface-subtle);
+      color: var(--orb-text-muted);
+      border: 1px solid var(--orb-border);
     }
 
     .card__tagline {
@@ -304,9 +321,11 @@ export class AppCardComponent {
   readonly isOpen = input<boolean>(false);
   readonly isFavorite = input<boolean>(false);
   readonly density = input<CardDensity>('comfortable');
-  readonly matchedAction = input<AppAction | undefined>(undefined);
+  readonly priority = input<boolean>(false);
+  readonly matchedTool = input<ProductTool | undefined>(undefined);
 
   readonly open = output<OrbitApp>();
+  readonly openTool = output<{ readonly app: OrbitApp; readonly tool: ProductTool }>();
   readonly toggleFavorite = output<string>();
   readonly inspect = output<OrbitApp>();
 }

@@ -5,7 +5,16 @@ export type AppCategory =
   | 'development'
   | 'exploration';
 
-export type AppLaunchMode = 'embedded' | 'external';
+export type AppLaunchType = 'iframe' | 'external';
+
+export type InstancePolicy = 'per-product' | 'per-tool' | 'multiple';
+
+export type SecurityProfile =
+  | 'standard-tool'
+  | 'media-studio'
+  | 'interactive-app'
+  | 'spatial-explorer'
+  | 'restricted';
 
 export type AppCompatibility =
   | 'compatible'
@@ -14,15 +23,33 @@ export type AppCompatibility =
   | 'external_only'
   | 'pending_validation';
 
-export interface AppAction {
+export interface ProductTool {
   readonly id: string;
+  readonly key: string; // stable "tool:<productId>:<toolId>"
+  readonly productId: string;
+  readonly productName: string;
+  readonly productIcon: string;
+  readonly productAccentColor: string;
+  readonly groupId: string;
+  readonly groupName: string;
   readonly name: string;
+  readonly description: string;
+  readonly route?: string;
+  readonly resolvedUrl: string;
+  readonly executable: boolean;
   readonly keywords: readonly string[];
 }
 
-export interface AppIframePermissions {
-  readonly allow: readonly string[];
-  readonly sandbox: readonly string[];
+export interface ProductToolGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly tools: readonly ProductTool[];
+}
+
+export interface ProductLaunchConfig {
+  readonly type: AppLaunchType;
+  readonly instancePolicy: InstancePolicy;
+  readonly securityProfile: SecurityProfile;
 }
 
 export interface OrbitApp {
@@ -30,38 +57,37 @@ export interface OrbitApp {
   readonly name: string;
   readonly tagline: string;
   readonly description: string;
-  readonly url: string;
+  readonly url: string; // canonical baseUrl
   readonly origin: string;
   readonly repositoryUrl?: string;
   readonly category: AppCategory;
   readonly icon: string;
   readonly cover: string;
   readonly accentColor: string;
-  readonly launchMode: AppLaunchMode;
+  readonly launch: ProductLaunchConfig;
   readonly compatibility: AppCompatibility;
   readonly compatibilityNote?: string;
-  readonly iframePermissions: AppIframePermissions;
   readonly keywords: readonly string[];
   readonly capabilities: readonly string[];
-  readonly actions: readonly AppAction[];
+  readonly groups: readonly ProductToolGroup[];
+  readonly tools: readonly ProductTool[];
 }
 
-export interface AppRegistryDocument {
-  readonly schemaVersion: number;
-  readonly applications: readonly OrbitApp[];
+export interface RegistryIndexDocument {
+  readonly schemaVersion: 2;
+  readonly products: readonly string[];
 }
 
 export interface RegistryValidationError {
-  readonly index?: number;
+  readonly source?: string;
   readonly appId?: string;
   readonly field: string;
   readonly message: string;
 }
 
-export interface RegistryValidationResult {
+export interface ProductValidationResult {
   readonly valid: boolean;
-  readonly schemaVersion: number;
-  readonly applications: readonly OrbitApp[];
+  readonly product?: OrbitApp;
   readonly errors: readonly RegistryValidationError[];
 }
 
@@ -82,4 +108,10 @@ export const COMPATIBILITY_LABELS: Readonly<Record<AppCompatibility, string>> = 
   requires_adjustments: 'Requiere ajustes',
   external_only: 'Apertura externa',
   pending_validation: 'Pendiente de validación',
+};
+
+export const INSTANCE_POLICY_LABELS: Readonly<Record<InstancePolicy, string>> = {
+  'per-product': 'Instancia única por producto',
+  'per-tool': 'Sesión independiente por herramienta',
+  multiple: 'Múltiples instancias permitidas',
 };

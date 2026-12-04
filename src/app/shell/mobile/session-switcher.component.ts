@@ -32,19 +32,19 @@ import { WorkspaceService } from '../../features/workspace/workspace.service';
           @for (tab of workspace.tabs(); track tab.instanceId) {
             <article
               class="scard"
-              [class.scard--active]="workspace.activeTabId() === tab.appId"
+              [class.scard--active]="workspace.activeSessionKey() === tab.sessionKey"
               [style.--scard-accent]="tab.app.accentColor"
             >
               <div class="scard__top">
                 <div class="scard__id">
                   <img [src]="tab.app.icon" [alt]="''" width="20" height="20" />
-                  <span>{{ tab.app.name }}</span>
+                  <span>{{ tab.title }}</span>
                 </div>
                 <button
                   type="button"
                   class="scard__close"
-                  [attr.aria-label]="'Cerrar ' + tab.app.name"
-                  (click)="requestCloseTab.emit(tab.appId)"
+                  [attr.aria-label]="'Cerrar ' + tab.title"
+                  (click)="requestCloseTab.emit(tab.sessionKey)"
                 >
                   <atr-icon name="orbit-close" />
                 </button>
@@ -53,8 +53,8 @@ import { WorkspaceService } from '../../features/workspace/workspace.service';
               <button
                 type="button"
                 class="scard__cover"
-                [attr.aria-label]="'Cambiar a ' + tab.app.name"
-                (click)="selectTab(tab.appId)"
+                [attr.aria-label]="'Cambiar a ' + tab.title"
+                (click)="selectTab(tab.sessionKey)"
               >
                 @if (tab.app.cover) {
                   <img [src]="tab.app.cover" [alt]="''" />

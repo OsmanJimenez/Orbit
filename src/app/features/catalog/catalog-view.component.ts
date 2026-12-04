@@ -8,9 +8,10 @@ import {
   APP_CATEGORIES,
   AppCategory,
   OrbitApp,
+  ProductTool,
 } from '../../core/registry/app-registry.models';
 import { AppRegistryService } from '../../core/registry/app-registry.service';
-import { SearchService } from '../search/search.service';
+import { SearchService, ToolSearchResult } from '../search/search.service';
 import { WorkspaceService } from '../workspace/workspace.service';
 import { AppCardComponent } from './app-card.component';
 
@@ -56,8 +57,8 @@ import { AppCardComponent } from './app-card.component';
             <input
               type="search"
               class="search-wrap__input"
-              placeholder="Buscar aplicación o capacidad (ej. unir PDF, cortar vídeo)…"
-              aria-label="Buscar aplicaciones o capacidades"
+              placeholder="Buscar producto o herramienta (ej. unir PDF, cortar vídeo)…"
+              aria-label="Buscar aplicaciones o herramientas"
               [value]="query()"
               (input)="onSearchInput($event)"
             />
@@ -146,7 +147,7 @@ import { AppCardComponent } from './app-card.component';
             <section class="state-banner state-banner--error" role="alert">
               <atr-icon name="orbit-alert" />
               <div class="state-banner__copy">
-                <strong>No se pudo cargar el catálogo de aplicaciones</strong>
+                <strong>No se pudo cargar el catálogo de productos</strong>
                 <p>{{ registry.loadError() }}</p>
               </div>
               <button atrButton appearance="outlined" size="small" (click)="registry.load()">
@@ -157,10 +158,10 @@ import { AppCardComponent } from './app-card.component';
 
           <!-- Continuity: Open Sessions -->
           @if (workspace.hasOpenTabs() && !query()) {
-            <section class="section" aria-label="Aplicaciones abiertas">
+            <section class="section" aria-label="Sesiones activas">
               <div class="section__head">
-                <h2 class="section__title">Sesiones activas</h2>
-                <span class="section__meta orb-mono">{{ workspace.openCount() }} abiertas</span>
+                <h2 class="section__title">Continuar trabajando</h2>
+                <span class="section__meta orb-mono">{{ workspace.openCount() }} activas</span>
               </div>
               <div class="sessions-strip">
                 @for (tab of workspace.tabs(); track tab.instanceId) {
@@ -168,17 +169,20 @@ import { AppCardComponent } from './app-card.component';
                     <button
                       type="button"
                       class="session-chip__main"
-                      (click)="workspace.activateTab(tab.appId)"
+                      (click)="workspace.activateTab(tab.sessionKey)"
                     >
                       <span class="session-chip__dot" aria-hidden="true"></span>
                       <img [src]="tab.app.icon" [alt]="''" width="20" height="20" class="session-chip__icon" />
-                      <span class="session-chip__name">{{ tab.app.name }}</span>
+                      <span class="session-chip__name">{{ tab.title }}</span>
+                      @if (tab.tool) {
+                        <span class="session-chip__sub">{{ tab.app.name }}</span>
+                      }
                     </button>
                     <button
                       type="button"
                       class="session-chip__close"
-                      [attr.aria-label]="'Cerrar ' + tab.app.name"
-                      (click)="requestCloseTab.emit(tab.appId)"
+                      [attr.aria-label]="'Cerrar ' + tab.title"
+                      (click)="requestCloseTab.emit(tab.sessionKey)"
                     >
                       <atr-icon name="orbit-close" />
                     </button>
@@ -195,9 +199,9 @@ import { AppCardComponent } from './app-card.component';
                 <div class="restore-banner__info">
                   <strong>Continuar sesión anterior</strong>
                   <p>
-                    {{ prev.apps.length }}
-                    {{ prev.apps.length === 1 ? 'aplicación registrada' : 'aplicaciones registradas' }}:
-                    {{ joinAppNames(prev.apps) }}. Se cargarán como nuevas instancias.
+                    {{ prev.entries.length }}
+                    {{ prev.entries.length === 1 ? 'sesión registrada' : 'sesiones registradas' }}:
+                    {{ joinLabels(prev.entries) }}. Se abrirán como nuevas instancias.
                   </p>
                 </div>
                 <div class="restore-banner__actions">
@@ -224,18 +228,41 @@ import { AppCardComponent } from './app-card.component';
             }
           }
 
-          <!-- Favorites strip (only when non-empty and not searching) -->
-          @if (favoriteApps().length > 0 && !query() && selectedCategory() === 'all') {
-            <section class="section" aria-label="Aplicaciones favoritas">
+          <!-- Favorite Tools Strip (only when non-empty and not searching) -->
+          @if (favoriteToolItems().length > 0 && !query() && selectedCategory() === 'all') {
+            <section class="section" aria-label="Herramientas favoritas">
               <div class="section__head">
-                <h2 class="section__title">Favoritas</h2>
+                <h2 class="section__title">Herramientas favoritas</h2>
+              </div>
+              <div class="quick-strip">
+                @for (item of favoriteToolItems(); track item.tool.key) {
+                  <button
+                    type="button"
+                    class="quick-pill"
+                    [class.quick-pill--open]="workspace.openSessionKeys().has(item.tool.key)"
+                    (click)="workspace.openTool(item.app, item.tool)"
+                  >
+                    <img [src]="item.app.icon" [alt]="''" width="20" height="20" />
+                    <span>{{ item.tool.name }}</span>
+                    <span class="quick-pill__meta">{{ item.app.name }}</span>
+                  </button>
+                }
+              </div>
+            </section>
+          }
+
+          <!-- Favorite Products Strip -->
+          @if (favoriteApps().length > 0 && !query() && selectedCategory() === 'all') {
+            <section class="section" aria-label="Productos favoritos">
+              <div class="section__head">
+                <h2 class="section__title">Productos favoritos</h2>
               </div>
               <div class="quick-strip">
                 @for (app of favoriteApps(); track app.id) {
                   <button
                     type="button"
                     class="quick-pill"
-                    [class.quick-pill--open]="workspace.openAppIds().has(app.id)"
+                    [class.quick-pill--open]="workspace.openProductIds().has(app.id)"
                     (click)="workspace.openApp(app)"
                   >
                     <img [src]="app.icon" [alt]="''" width="22" height="22" />
@@ -246,9 +273,9 @@ import { AppCardComponent } from './app-card.component';
             </section>
           }
 
-          <!-- Recents strip (only when non-empty and not searching) -->
+          <!-- Recent Products Strip -->
           @if (recentApps().length > 0 && !query() && selectedCategory() === 'all') {
-            <section class="section" aria-label="Aplicaciones recientes">
+            <section class="section" aria-label="Productos recientes">
               <div class="section__head">
                 <h2 class="section__title">Recientes</h2>
               </div>
@@ -257,7 +284,7 @@ import { AppCardComponent } from './app-card.component';
                   <button
                     type="button"
                     class="quick-pill"
-                    [class.quick-pill--open]="workspace.openAppIds().has(app.id)"
+                    [class.quick-pill--open]="workspace.openProductIds().has(app.id)"
                     (click)="workspace.openApp(app)"
                   >
                     <img [src]="app.icon" [alt]="''" width="22" height="22" />
@@ -268,8 +295,57 @@ import { AppCardComponent } from './app-card.component';
             </section>
           }
 
-          <!-- Full Catalog Section -->
-          <section class="section" aria-label="Catálogo de aplicaciones">
+          <!-- Multilevel Tool Matches when searching -->
+          @if (query().trim() && toolMatches().length > 0) {
+            <section class="section" aria-label="Herramientas encontradas">
+              <div class="section__head">
+                <h2 class="section__title">Herramientas coincidentes</h2>
+                <span class="section__meta orb-mono">{{ toolMatches().length }}</span>
+              </div>
+              <div class="tool-results-grid">
+                @for (hit of toolMatches(); track hit.id) {
+                  <div class="tool-hit" [style.--hit-accent]="hit.app.accentColor">
+                    <button
+                      type="button"
+                      class="tool-hit__main"
+                      (click)="workspace.openTool(hit.app, hit.tool)"
+                    >
+                      <img [src]="hit.app.icon" [alt]="''" width="26" height="26" class="tool-hit__icon" />
+                      <div class="tool-hit__copy">
+                        <div class="tool-hit__title-row">
+                          <span class="tool-hit__name">
+                            @for (seg of hit.titleSegments; track $index) {
+                              @if (seg.matched) {
+                                <mark class="orb-mark">{{ seg.text }}</mark>
+                              } @else {
+                                {{ seg.text }}
+                              }
+                            }
+                          </span>
+                          <span class="tool-hit__product">{{ hit.app.name }}</span>
+                        </div>
+                        <span class="tool-hit__desc">{{ hit.tool.description }}</span>
+                      </div>
+                    </button>
+                    <button
+                      atrIconButton
+                      type="button"
+                      [class.tool-hit__fav--active]="preferences.isFavoriteTool(hit.tool.key)"
+                      [attr.aria-label]="'Favorito ' + hit.tool.name"
+                      (click)="preferences.toggleFavoriteTool(hit.tool.key)"
+                    >
+                      <atr-icon
+                        [name]="preferences.isFavoriteTool(hit.tool.key) ? 'orbit-star-filled' : 'orbit-star'"
+                      />
+                    </button>
+                  </div>
+                }
+              </div>
+            </section>
+          }
+
+          <!-- Full Product Catalog -->
+          <section class="section" aria-label="Catálogo de productos">
             <div class="catalog-toolbar">
               <div class="categories" role="tablist" aria-label="Filtrar por categoría">
                 <button
@@ -297,24 +373,27 @@ import { AppCardComponent } from './app-card.component';
               </div>
 
               <span class="catalog-count orb-mono">
-                {{ filteredResults().length }}
-                {{ filteredResults().length === 1 ? 'aplicación' : 'aplicaciones' }}
+                {{ filteredProducts().length }}
+                {{ filteredProducts().length === 1 ? 'producto' : 'productos' }} ·
+                {{ registry.allTools().length }} herramientas
               </span>
             </div>
 
-            @if (filteredResults().length > 0) {
+            @if (filteredProducts().length > 0) {
               <div
                 class="app-grid"
                 [class.app-grid--compact]="preferences.cardDensity() === 'compact'"
               >
-                @for (match of filteredResults(); track match.app.id) {
+                @for (match of filteredProducts(); track match.app.id; let idx = $index) {
                   <orb-app-card
                     [app]="match.app"
-                    [isOpen]="workspace.openAppIds().has(match.app.id)"
+                    [isOpen]="workspace.openProductIds().has(match.app.id)"
                     [isFavorite]="preferences.favoriteSet().has(match.app.id)"
                     [density]="preferences.cardDensity()"
-                    [matchedAction]="match.matchedAction"
+                    [priority]="idx < 3"
+                    [matchedTool]="match.matchedTool"
                     (open)="workspace.openApp($event)"
+                    (openTool)="workspace.openTool($event.app, $event.tool)"
                     (toggleFavorite)="preferences.toggleFavorite($event)"
                     (inspect)="inspectApp.emit($event)"
                   />
@@ -323,7 +402,7 @@ import { AppCardComponent } from './app-card.component';
             } @else if (registry.status() === 'ready') {
               <div class="empty-results">
                 <h3>Sin resultados para «{{ query() }}»</h3>
-                <p>Prueba buscando por nombre o por una acción como «unir PDF», «cortar vídeo» o «Markdown».</p>
+                <p>Prueba buscando un producto o una herramienta como «unir PDF», «cortar vídeo» o «Markdown».</p>
                 <button
                   atrButton
                   appearance="outlined"
@@ -486,7 +565,7 @@ import { AppCardComponent } from './app-card.component';
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 28px;
+      gap: 26px;
     }
 
     .section {
@@ -559,6 +638,11 @@ import { AppCardComponent } from './app-card.component';
       border-radius: 5px;
     }
 
+    .session-chip__sub {
+      font-size: 0.75rem;
+      color: var(--orb-text-muted);
+    }
+
     .session-chip__close {
       display: inline-grid;
       place-items: center;
@@ -607,8 +691,102 @@ import { AppCardComponent } from './app-card.component';
       }
     }
 
+    .quick-pill__meta {
+      font-size: 0.75rem;
+      color: var(--orb-text-muted);
+    }
+
     .quick-pill--open {
       border-color: var(--orb-accent);
+    }
+
+    .tool-results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 10px;
+    }
+
+    .tool-hit {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--orb-radius-md);
+      background: var(--orb-surface);
+      border: 1px solid var(--orb-border-strong);
+      transition: border-color var(--orb-duration-fast) var(--orb-ease);
+
+      &:hover {
+        border-color: color-mix(in srgb, var(--hit-accent, var(--orb-accent)) 60%, var(--orb-border));
+      }
+    }
+
+    .tool-hit__main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .tool-hit__icon {
+      border-radius: 7px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .tool-hit__copy {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .tool-hit__title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tool-hit__name {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--orb-text);
+    }
+
+    .tool-hit__product {
+      font-size: 0.72rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--orb-surface-subtle);
+      color: var(--orb-text-secondary);
+    }
+
+    .tool-hit__desc {
+      font-size: 0.78125rem;
+      color: var(--orb-text-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .tool-hit__fav--active {
+      color: #f59e0b !important;
+    }
+
+    .orb-mark {
+      background: var(--orb-accent-soft);
+      color: var(--orb-text);
+      padding: 0 2px;
+      border-radius: 3px;
     }
 
     .restore-banner,
@@ -680,9 +858,6 @@ import { AppCardComponent } from './app-card.component';
       font-size: 0.8125rem;
       font-weight: 500;
       cursor: pointer;
-      transition: background var(--orb-duration-fast) var(--orb-ease),
-        color var(--orb-duration-fast) var(--orb-ease),
-        border-color var(--orb-duration-fast) var(--orb-ease);
 
       &:hover {
         background: var(--orb-surface-subtle);
@@ -774,7 +949,8 @@ import { AppCardComponent } from './app-card.component';
       }
 
       .app-grid,
-      .app-grid--compact {
+      .app-grid--compact,
+      .tool-results-grid {
         grid-template-columns: 1fr;
         gap: 14px;
       }
@@ -809,12 +985,25 @@ export class CatalogViewComponent {
     return APP_CATEGORIES.filter((cat) => present.has(cat.id));
   });
 
+  protected readonly favoriteToolItems = computed(() => {
+    const toolsByKey = this.registry.toolsByKey();
+    const appsById = this.registry.appsById();
+    const items: Array<{ app: OrbitApp; tool: ProductTool }> = [];
+    for (const key of this.preferences.favoriteTools()) {
+      const tool = toolsByKey.get(key);
+      if (!tool) continue;
+      const app = appsById.get(tool.productId);
+      if (app) items.push({ app, tool });
+    }
+    return items;
+  });
+
   protected readonly favoriteApps = computed(() => {
     const byId = this.registry.appsById();
     return this.preferences
       .favorites()
       .map((id) => byId.get(id))
-      .filter((app): app is OrbitApp => Boolean(app));
+      .filter((app): app is OrbitApp => app !== undefined);
   });
 
   protected readonly recentApps = computed(() => {
@@ -828,13 +1017,24 @@ export class CatalogViewComponent {
       .slice(0, 5);
   });
 
-  protected readonly filteredResults = computed(() => {
+  private readonly scopedApps = computed(() => {
     const allApps = this.registry.apps();
     const category = this.selectedCategory();
-    const scoped =
-      category === 'all' ? allApps : allApps.filter((app) => app.category === category);
-    return this.searchService.search(scoped, this.query());
+    return category === 'all' ? allApps : allApps.filter((app) => app.category === category);
   });
+
+  protected readonly toolMatches = computed<readonly ToolSearchResult[]>(() => {
+    const q = this.query().trim();
+    if (!q) return [];
+    return this.searchService
+      .searchAll(this.scopedApps(), q)
+      .filter((hit): hit is ToolSearchResult => hit.kind === 'tool')
+      .slice(0, 8);
+  });
+
+  protected readonly filteredProducts = computed(() =>
+    this.searchService.searchProducts(this.scopedApps(), this.query()),
+  );
 
   protected readonly themeIcon = computed(() => {
     const pref = this.preferences.theme();
@@ -851,8 +1051,7 @@ export class CatalogViewComponent {
   });
 
   protected onSearchInput(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    this.query.set(value);
+    this.query.set((event.target as HTMLInputElement).value);
   }
 
   protected resetFilters(): void {
@@ -860,7 +1059,7 @@ export class CatalogViewComponent {
     this.selectedCategory.set('all');
   }
 
-  protected joinAppNames(apps: readonly OrbitApp[]): string {
-    return apps.map((a) => a.name).join(', ');
+  protected joinLabels(entries: ReadonlyArray<{ label: string }>): string {
+    return entries.map((e) => e.label).join(', ');
   }
 }

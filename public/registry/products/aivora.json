@@ -1,0 +1,77 @@
+{
+  "$schema": "../schemas/product.schema.json",
+  "schemaVersion": 1,
+  "id": "aivora",
+  "name": "Aivora",
+  "tagline": "Catálogo de conocimiento técnico, skills y arquetipos",
+  "description": "Plataforma de gestión de Agent Skills, arquetipos, reglas y conocimiento técnico para agentes de ingeniería. En navegador público opera en modo web conectado a la API cloud.",
+  "baseUrl": "https://osmanjimenez.github.io/Aivora/",
+  "repositoryUrl": "https://github.com/OsmanJimenez/Aivora",
+  "category": "development",
+  "icon": "assets/apps/aivora/icon.svg",
+  "cover": "assets/apps/aivora/cover.svg",
+  "accentColor": "#06B6D4",
+  "compatibility": "compatible_with_limitations",
+  "compatibilityNote": "En navegador público opera en modo web autenticado con Identra contra aivora-api.osmanjimenez.dev. Las funciones locales con Kiro/Codex/Gemini requieren ejecutar local-api en localhost:4316.",
+  "launch": {
+    "type": "iframe",
+    "instancePolicy": "per-product",
+    "securityProfile": "interactive-app"
+  },
+  "keywords": [
+    "skills",
+    "agentes",
+    "arquetipos",
+    "conocimiento tecnico",
+    "reglas",
+    "prompts",
+    "mcp",
+    "composer",
+    "marketplace"
+  ],
+  "capabilities": [
+    "Marketplace de skills, arquetipos, reglas y conocimiento",
+    "Composer de prompts y gestión de recursos cloud",
+    "Diagnóstico de salud y documentación CDK"
+  ],
+  "groups": [
+    {
+      "id": "resources",
+      "name": "Recursos e ingeniería de agentes",
+      "tools": [
+        {
+          "id": "marketplace",
+          "name": "Marketplace de recursos",
+          "description": "Explora skills, arquetipos, reglas y paquetes de conocimiento.",
+          "route": "marketplace",
+          "executable": true,
+          "keywords": ["marketplace", "skills", "arquetipos", "reglas", "conocimiento"]
+        },
+        {
+          "id": "skills",
+          "name": "Explorar Agent Skills",
+          "description": "Catálogo filtrado de skills reutilizables (SKILL.md).",
+          "route": "resources/skill",
+          "executable": true,
+          "keywords": ["skills", "skill.md", "agentes"]
+        },
+        {
+          "id": "composer",
+          "name": "Composer de prompts",
+          "description": "Compón instrucciones estructuradas combinando recursos del catálogo.",
+          "route": "composer",
+          "executable": true,
+          "keywords": ["composer", "prompts", "plantillas", "agentes"]
+        },
+        {
+          "id": "health",
+          "name": "Health Center",
+          "description": "Estado del entorno, diagnóstico y salud de recursos.",
+          "route": "health",
+          "executable": true,
+          "keywords": ["health", "diagnostico", "estado"]
+        }
+      ]
+    }
+  ]
+}
