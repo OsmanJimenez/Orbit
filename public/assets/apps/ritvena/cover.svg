@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" fill="#160B10"/>
+  <defs>
+    <linearGradient id="rv-bg" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E0E15"/>
+      <stop offset="100%" stop-color="#0E090C"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#rv-bg)"/>
+  <!-- Preview monitor -->
+  <rect x="44" y="34" width="332" height="168" rx="12" fill="#1C1016" stroke="#3E1E2B" stroke-width="1.5"/>
+  <rect x="60" y="50" width="300" height="136" rx="8" fill="#120A0E"/>
+  <!-- Stylized waveform inside preview -->
+  <g fill="#FB7185" fill-opacity="0.75">
+    <rect x="92" y="104" width="6" height="28" rx="3"/>
+    <rect x="108" y="88" width="6" height="60" rx="3"/>
+    <rect x="124" y="76" width="6" height="84" rx="3"/>
+    <rect x="140" y="96" width="6" height="44" rx="3"/>
+    <rect x="156" y="72" width="6" height="92" rx="3"/>
+    <rect x="172" y="92" width="6" height="52" rx="3"/>
+    <rect x="188" y="82" width="6" height="72" rx="3"/>
+    <rect x="204" y="102" width="6" height="32" rx="3"/>
+    <rect x="220" y="84" width="6" height="68" rx="3"/>
+    <rect x="236" y="96" width="6" height="44" rx="3"/>
+    <rect x="252" y="78" width="6" height="80" rx="3"/>
+    <rect x="268" y="92" width="6" height="52" rx="3"/>
+    <rect x="284" y="106" width="6" height="24" rx="3"/>
+    <rect x="300" y="94" width="6" height="48" rx="3"/>
+    <rect x="316" y="102" width="6" height="32" rx="3"/>
+  </g>
+  <!-- Right inspector panel -->
+  <rect x="396" y="34" width="200" height="168" rx="12" fill="#1A0F14" stroke="#3E1E2B" stroke-width="1.5"/>
+  <rect x="416" y="56" width="88" height="8" rx="4" fill="#F43F5E"/>
+  <rect x="416" y="80" width="156" height="24" rx="6" fill="#26131C"/>
+  <rect x="416" y="114" width="156" height="24" rx="6" fill="#26131C"/>
+  <rect x="416" y="152" width="110" height="26" rx="6" fill="#F43F5E" fill-opacity="0.22" stroke="#F43F5E" stroke-opacity="0.5"/>
+  <!-- Multi-track timeline -->
+  <rect x="44" y="218" width="552" height="108" rx="12" fill="#170D12" stroke="#3E1E2B" stroke-width="1.5"/>
+  <!-- Track 1: Video -->
+  <rect x="64" y="236" width="190" height="30" rx="6" fill="#F43F5E" fill-opacity="0.85"/>
+  <rect x="262" y="236" width="144" height="30" rx="6" fill="#BE123C" fill-opacity="0.8"/>
+  <rect x="414" y="236" width="158" height="30" rx="6" fill="#F43F5E" fill-opacity="0.45"/>
+  <!-- Track 2: Audio -->
+  <rect x="64" y="276" width="310" height="26" rx="6" fill="#3B1A27" stroke="#FB7185" stroke-opacity="0.45"/>
+  <rect x="384" y="276" width="188" height="26" rx="6" fill="#2A131C" stroke="#FB7185" stroke-opacity="0.3"/>
+  <!-- Playhead -->
+  <line x1="258" y1="218" x2="258" y2="326" stroke="#FDA4AF" stroke-width="2.2"/>
+  <polygon points="251,218 265,218 258,229" fill="#FDA4AF"/>
+</svg>

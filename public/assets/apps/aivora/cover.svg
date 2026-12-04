@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" fill="#08161A"/>
+  <defs>
+    <linearGradient id="av-bg" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B2229"/>
+      <stop offset="100%" stop-color="#071115"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#av-bg)"/>
+  <!-- Modular capability cards -->
+  <rect x="48" y="54" width="170" height="118" rx="12" fill="#102B33" stroke="#1E4B57" stroke-width="1.5"/>
+  <rect x="66" y="74" width="44" height="14" rx="7" fill="#06B6D4"/>
+  <rect x="66" y="102" width="124" height="8" rx="4" fill="#CFFAFE" fill-opacity="0.7"/>
+  <rect x="66" y="120" width="96" height="7" rx="3.5" fill="#94A3B8" fill-opacity="0.4"/>
+  <rect x="66" y="136" width="112" height="7" rx="3.5" fill="#94A3B8" fill-opacity="0.3"/>
+
+  <rect x="236" y="54" width="170" height="118" rx="12" fill="#102B33" stroke="#06B6D4" stroke-opacity="0.65" stroke-width="1.5"/>
+  <rect x="254" y="74" width="54" height="14" rx="7" fill="#22D3EE"/>
+  <rect x="254" y="102" width="128" height="8" rx="4" fill="#CFFAFE" fill-opacity="0.8"/>
+  <rect x="254" y="120" width="102" height="7" rx="3.5" fill="#94A3B8" fill-opacity="0.45"/>
+  <rect x="254" y="136" width="84" height="7" rx="3.5" fill="#94A3B8" fill-opacity="0.35"/>
+
+  <rect x="424" y="54" width="168" height="118" rx="12" fill="#102B33" stroke="#1E4B57" stroke-width="1.5"/>
+  <rect x="442" y="74" width="48" height="14" rx="7" fill="#0891B2"/>
+  <rect x="442" y="102" width="118" height="8" rx="4" fill="#CFFAFE" fill-opacity="0.65"/>
+  <rect x="442" y="120" width="94" height="7" rx="3.5" fill="#94A3B8" fill-opacity="0.4"/>
+
+  <!-- Bottom registry bus -->
+  <rect x="48" y="216" width="544" height="92" rx="14" fill="#0D2229" stroke="#1E4B57" stroke-width="1.5"/>
+  <path d="M133 172 V216 M321 172 V216 M508 172 V216" stroke="#22D3EE" stroke-opacity="0.45" stroke-width="1.8" stroke-dasharray="4 4"/>
+  <circle cx="133" cy="216" r="4.5" fill="#22D3EE"/>
+  <circle cx="321" cy="216" r="4.5" fill="#22D3EE"/>
+  <circle cx="508" cy="216" r="4.5" fill="#22D3EE"/>
+  <rect x="76" y="246" width="144" height="10" rx="5" fill="#67E8F9" fill-opacity="0.75"/>
+  <rect x="76" y="266" width="248" height="8" rx="4" fill="#94A3B8" fill-opacity="0.4"/>
+  <rect x="454" y="244" width="112" height="36" rx="9" fill="#06B6D4" fill-opacity="0.22" stroke="#22D3EE" stroke-opacity="0.6"/>
+</svg>

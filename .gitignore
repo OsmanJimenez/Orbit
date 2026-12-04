@@ -1,0 +1,14 @@
+/dist
+/tmp
+/out-tsc
+/bazel-out
+/node_modules
+/.angular/cache
+/playwright-report
+/test-results
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+!.env.example

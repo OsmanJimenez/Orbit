@@ -1,0 +1,14 @@
+# Matriz de compatibilidad de aplicaciones del ecosistema
+
+Evaluación basada en inspección directa de los repositorios locales, cabeceras, CSP, almacenamiento y mecanismos de despliegue reales.
+
+| Aplicación | URL pública verificada | Clasificación | Almacenamiento / Auth | Procesamiento / APIs | Notas y limitaciones verificadas |
+|---|---|---|---|---|---|
+| **Fluxen** | `https://osmanjimenez.github.io/Fluxen/` | **Compatible** | 100% local, sin auth | PDF (`pdf-lib`, `pdfjs-dist`), Canvas, WebCodecs, ZIP, Web Crypto | Sin `X-Frame-Options` ni `frame-ancestors`. Conserva el flujo al cambiar de pestaña en Orbit. |
+| **Ritvena** | `https://osmanjimenez.github.io/Ritvena/` | **Compatible** | 100% local (IndexedDB), sin auth | `mediabunny`, WebCodecs, `OfflineAudioContext`, `wavesurfer.js` | **No usa FFmpeg.wasm ni SharedArrayBuffer ni COOP/COEP**, por lo que embebe limpiamente en Orbit. El SO/navegador móvil puede pausar pestañas en segundo plano bajo presión de memoria. |
+| **FusaTour** | `https://fusatour.osmanjimenez.dev/` | **Compatible** | `localStorage` (tema), sin auth | Visor 360° (`@photo-sphere-viewer`), mapa, QR | Dominio dedicado propio. Se otorgan permisos `fullscreen`, `geolocation`, `gyroscope` y `accelerometer` al iframe. |
+| **Atralume** | `https://atralume.osmanjimenez.dev/` | **Compatible** | Estático, sin auth | Storybook de 62 componentes Angular | Dominio dedicado propio. Navegación y vista previa responsive funcionales embebidas. |
+| **Trazena** | `https://osmanjimenez.github.io/Trazena/` | **Compatible con limitaciones** | IndexedDB local-first + Identra (`trazena-api.osmanjimenez.dev`) | TipTap, Mermaid, KaTeX, MiniSearch | Debido a **Storage Partitioning**, los datos locales en IndexedDB dentro de Orbit están separados de los guardados al abrir `osmanjimenez.github.io/Trazena/` directamente. La sincronización cloud vía Identra mitiga esta separación. |
+| **Markora** | `https://osmanjimenez.github.io/Markora/` | **Compatible con limitaciones** | IndexedDB (Dexie), sin auth | CodeMirror 6, Mermaid, Prettier, tablas GFM | Totalmente funcional embebida; sus borradores en IndexedDB quedan particionados dentro del contexto de Orbit respecto a la apertura directa. |
+| **Aivora** | `https://osmanjimenez.github.io/Aivora/` | **Compatible con limitaciones** | Identra + `aivora-api.osmanjimenez.dev` | Catálogo cloud en modo web; runtime local opcional en `localhost:4316` | En navegador público opera en modo web (marketplace y consulta). Las integraciones de sistema de archivos/adaptadores locales requieren `local-api` en escritorio. |
+| **Identra** | `https://identra-api.osmanjimenez.dev` | **Excluida del catálogo público** | API-only; portal admin estrictamente `127.0.0.1` | Cloudflare Workers + D1 | Por política explícita (`identra/docs/policies/local-only-portal.md`), su portal es exclusivamente local y no debe exponerse en un catálogo público. |

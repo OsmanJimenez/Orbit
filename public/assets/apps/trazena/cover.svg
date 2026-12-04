@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" fill="#0B1613"/>
+  <rect x="0" y="0" width="640" height="360" fill="url(#tz-bg)"/>
+  <defs>
+    <linearGradient id="tz-bg" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D1F1A"/>
+      <stop offset="100%" stop-color="#09110F"/>
+    </linearGradient>
+  </defs>
+  <!-- Subtle dot grid -->
+  <g fill="#10B981" fill-opacity="0.14">
+    <circle cx="48" cy="48" r="1.5"/><circle cx="88" cy="48" r="1.5"/><circle cx="128" cy="48" r="1.5"/><circle cx="168" cy="48" r="1.5"/>
+    <circle cx="48" cy="88" r="1.5"/><circle cx="88" cy="88" r="1.5"/><circle cx="128" cy="88" r="1.5"/><circle cx="168" cy="88" r="1.5"/>
+    <circle cx="48" cy="128" r="1.5"/><circle cx="88" cy="128" r="1.5"/><circle cx="128" cy="128" r="1.5"/><circle cx="168" cy="128" r="1.5"/>
+  </g>
+  <!-- Document canvas -->
+  <rect x="44" y="48" width="320" height="264" rx="14" fill="#10221D" stroke="#1E3F35" stroke-width="1.5"/>
+  <rect x="68" y="76" width="120" height="12" rx="6" fill="#10B981"/>
+  <rect x="68" y="104" width="248" height="8" rx="4" fill="#CBD5E1" fill-opacity="0.55"/>
+  <rect x="68" y="122" width="214" height="8" rx="4" fill="#94A3B8" fill-opacity="0.38"/>
+  <rect x="68" y="140" width="236" height="8" rx="4" fill="#94A3B8" fill-opacity="0.38"/>
+  <!-- Callout block -->
+  <rect x="68" y="168" width="268" height="54" rx="10" fill="#132D26" stroke="#10B981" stroke-opacity="0.35"/>
+  <rect x="84" y="184" width="96" height="7" rx="3.5" fill="#34D399"/>
+  <rect x="84" y="200" width="210" height="6" rx="3" fill="#94A3B8" fill-opacity="0.45"/>
+  <!-- Bottom lines -->
+  <rect x="68" y="242" width="184" height="8" rx="4" fill="#94A3B8" fill-opacity="0.35"/>
+  <rect x="68" y="260" width="142" height="8" rx="4" fill="#94A3B8" fill-opacity="0.25"/>
+  <!-- Knowledge graph connections on right -->
+  <g stroke="#10B981" stroke-opacity="0.45" stroke-width="1.8">
+    <line x1="436" y1="112" x2="532" y2="86"/>
+    <line x1="436" y1="112" x2="508" y2="188"/>
+    <line x1="532" y1="86" x2="564" y2="170"/>
+    <line x1="508" y1="188" x2="564" y2="170"/>
+    <line x1="508" y1="188" x2="444" y2="262"/>
+    <line x1="508" y1="188" x2="566" y2="266"/>
+    <line x1="364" y1="140" x2="436" y2="112" stroke-dasharray="4 4"/>
+  </g>
+  <circle cx="436" cy="112" r="18" fill="#132D26" stroke="#34D399" stroke-width="2"/>
+  <circle cx="436" cy="112" r="6" fill="#34D399"/>
+  <circle cx="532" cy="86" r="14" fill="#10221D" stroke="#10B981" stroke-width="1.8"/>
+  <circle cx="508" cy="188" r="22" fill="#10B981"/>
+  <circle cx="508" cy="188" r="8" fill="#09110F"/>
+  <circle cx="564" cy="170" r="12" fill="#10221D" stroke="#34D399" stroke-width="1.5"/>
+  <circle cx="444" cy="262" r="15" fill="#10221D" stroke="#10B981" stroke-width="1.8"/>
+  <circle cx="566" cy="266" r="11" fill="#132D26" stroke="#34D399" stroke-width="1.5"/>
+</svg>

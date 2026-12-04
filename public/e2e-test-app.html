@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Orbit Test App</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        padding: 20px;
+        background: #0f172a;
+        color: #f8fafc;
+      }
+      button {
+        padding: 8px 14px;
+        margin-right: 8px;
+        border-radius: 6px;
+        border: 1px solid #334155;
+        background: #1e293b;
+        color: #fff;
+        cursor: pointer;
+      }
+      input {
+        padding: 8px;
+        border-radius: 6px;
+        border: 1px solid #475569;
+        background: #020617;
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <h1 id="app-title">Test App</h1>
+    <p>Instance token: <strong id="instance-token"></strong></p>
+    <p>Counter: <strong id="counter-val">0</strong></p>
+    <p>Last host theme: <strong id="host-theme">none</strong></p>
+    <div>
+      <button id="inc-btn" type="button">Increment</button>
+      <button id="busy-btn" type="button">Set Busy</button>
+      <button id="idle-btn" type="button">Set Idle</button>
+      <input id="note-input" type="text" placeholder="Unsaved note" />
+    </div>
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      const name = params.get('name') || 'Test App';
+      document.getElementById('app-title').textContent = name;
+
+      // Unique random token created strictly once per iframe mount
+      const token = Math.random().toString(36).slice(2, 10);
+      document.getElementById('instance-token').textContent = token;
+
+      let count = 0;
+      document.getElementById('inc-btn').addEventListener('click', () => {
+        count += 1;
+        document.getElementById('counter-val').textContent = String(count);
+      });
+
+      document.getElementById('busy-btn').addEventListener('click', () => {
+        window.parent.postMessage(
+          { protocol: 'orbit.bridge.v1', type: 'APP_BUSY', payload: { reason: 'Exportando archivo de prueba' } },
+          window.location.origin,
+        );
+      });
+
+      document.getElementById('idle-btn').addEventListener('click', () => {
+        window.parent.postMessage(
+          { protocol: 'orbit.bridge.v1', type: 'APP_IDLE' },
+          window.location.origin,
+        );
+      });
+
+      window.addEventListener('message', (event) => {
+        if (event.origin !== window.location.origin) return;
+        if (event.data && event.data.protocol === 'orbit.bridge.v1') {
+          if (event.data.type === 'HOST_THEME_CHANGED' || event.data.type === 'HOST_INIT') {
+            document.getElementById('host-theme').textContent = String(event.data.payload?.theme || '');
+          }
+        }
+      });
+
+      window.parent.postMessage({ protocol: 'orbit.bridge.v1', type: 'APP_READY' }, window.location.origin);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Orbit</title>
+    <script>
+      // Redirect unknown static paths back to root while preserving hash/query
+      (function () {
+        var target = '/' + window.location.search + window.location.hash;
+        window.location.replace(target);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>

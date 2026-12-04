@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" fill="#17120A"/>
+  <defs>
+    <linearGradient id="mk-bg" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#211A0E"/>
+      <stop offset="100%" stop-color="#110D07"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#mk-bg)"/>
+  <!-- Split editor frame -->
+  <rect x="44" y="42" width="552" height="276" rx="14" fill="#1A150D" stroke="#3D311B" stroke-width="1.5"/>
+  <line x1="320" y1="42" x2="320" y2="318" stroke="#3D311B" stroke-width="1.5"/>
+  <!-- Left pane: Markdown source -->
+  <rect x="68" y="70" width="22" height="10" rx="4" fill="#F59E0B"/>
+  <rect x="98" y="70" width="128" height="10" rx="5" fill="#FDE68A" fill-opacity="0.8"/>
+  <rect x="68" y="98" width="186" height="7" rx="3.5" fill="#A8A29E" fill-opacity="0.45"/>
+  <rect x="68" y="114" width="154" height="7" rx="3.5" fill="#A8A29E" fill-opacity="0.35"/>
+  <!-- Code fence -->
+  <rect x="68" y="138" width="224" height="74" rx="8" fill="#120E08" stroke="#3D311B"/>
+  <rect x="82" y="154" width="72" height="6" rx="3" fill="#F59E0B" fill-opacity="0.75"/>
+  <rect x="82" y="170" width="142" height="6" rx="3" fill="#D6D3D1" fill-opacity="0.45"/>
+  <rect x="82" y="186" width="112" height="6" rx="3" fill="#D6D3D1" fill-opacity="0.3"/>
+  <!-- List items -->
+  <circle cx="74" cy="238" r="3" fill="#F59E0B"/>
+  <rect x="86" y="234" width="146" height="7" rx="3.5" fill="#A8A29E" fill-opacity="0.4"/>
+  <circle cx="74" cy="258" r="3" fill="#F59E0B"/>
+  <rect x="86" y="254" width="118" height="7" rx="3.5" fill="#A8A29E" fill-opacity="0.35"/>
+  <circle cx="74" cy="278" r="3" fill="#F59E0B"/>
+  <rect x="86" y="274" width="164" height="7" rx="3.5" fill="#A8A29E" fill-opacity="0.3"/>
+  <!-- Right pane: Rendered preview -->
+  <rect x="348" y="68" width="170" height="14" rx="6" fill="#FEF3C7"/>
+  <rect x="348" y="98" width="218" height="8" rx="4" fill="#D6D3D1" fill-opacity="0.5"/>
+  <rect x="348" y="114" width="194" height="8" rx="4" fill="#D6D3D1" fill-opacity="0.38"/>
+  <!-- Table preview -->
+  <rect x="348" y="142" width="220" height="86" rx="8" fill="#241D11" stroke="#524124"/>
+  <line x1="348" y1="170" x2="568" y2="170" stroke="#524124"/>
+  <line x1="348" y1="198" x2="568" y2="198" stroke="#3D311B"/>
+  <line x1="454" y1="142" x2="454" y2="228" stroke="#3D311B"/>
+  <rect x="362" y="153" width="60" height="6" rx="3" fill="#FBBF24"/>
+  <rect x="468" y="153" width="68" height="6" rx="3" fill="#FBBF24"/>
+  <rect x="362" y="181" width="70" height="6" rx="3" fill="#D6D3D1" fill-opacity="0.4"/>
+  <rect x="468" y="181" width="54" height="6" rx="3" fill="#D6D3D1" fill-opacity="0.4"/>
+  <rect x="362" y="209" width="52" height="6" rx="3" fill="#D6D3D1" fill-opacity="0.35"/>
+  <rect x="468" y="209" width="76" height="6" rx="3" fill="#D6D3D1" fill-opacity="0.35"/>
+  <!-- Blockquote -->
+  <rect x="348" y="246" width="4" height="44" rx="2" fill="#F59E0B"/>
+  <rect x="364" y="252" width="184" height="7" rx="3.5" fill="#D6D3D1" fill-opacity="0.45"/>
+  <rect x="364" y="270" width="138" height="7" rx="3.5" fill="#D6D3D1" fill-opacity="0.3"/>
+</svg>

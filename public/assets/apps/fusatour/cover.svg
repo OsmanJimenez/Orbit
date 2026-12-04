@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" fill="none">
+  <rect width="640" height="360" fill="#081520"/>
+  <defs>
+    <linearGradient id="ft-bg" x1="0" y1="0" x2="640" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0C2233"/>
+      <stop offset="100%" stop-color="#07131D"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#ft-bg)"/>
+  <!-- Topographic contour lines -->
+  <g stroke="#38BDF8" stroke-opacity="0.16" stroke-width="1.4" fill="none">
+    <path d="M-20 280 Q 140 210 280 250 T 660 220"/>
+    <path d="M-20 240 Q 150 160 310 210 T 660 175"/>
+    <path d="M-20 195 Q 160 115 330 170 T 660 130"/>
+    <path d="M-20 320 Q 170 260 340 295 T 660 275"/>
+  </g>
+  <!-- Stylized mountain silhouette -->
+  <path d="M44 302 L166 156 L248 238 L342 128 L452 246 L526 184 L598 302 Z" fill="#0F2D42" stroke="#0EA5E9" stroke-opacity="0.45" stroke-width="1.6"/>
+  <path d="M166 156 L210 202 L144 226 Z" fill="#38BDF8" fill-opacity="0.18"/>
+  <path d="M342 128 L392 184 L318 206 Z" fill="#38BDF8" fill-opacity="0.22"/>
+  <!-- 360 Horizon compass arc -->
+  <ellipse cx="320" cy="186" rx="220" ry="52" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <!-- Destination pins -->
+  <g>
+    <circle cx="166" cy="156" r="10" fill="#0EA5E9"/>
+    <circle cx="166" cy="156" r="4" fill="#F0F9FF"/>
+    <circle cx="342" cy="128" r="13" fill="#38BDF8"/>
+    <circle cx="342" cy="128" r="5" fill="#081520"/>
+    <circle cx="526" cy="184" r="9" fill="#0284C7" stroke="#7DD3FC" stroke-width="1.5"/>
+  </g>
+  <!-- Route arc -->
+  <path d="M166 156 Q 254 88 342 128 T 526 184" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round" stroke-dasharray="5 5"/>
+  <!-- Compass badge -->
+  <rect x="46" y="42" width="94" height="32" rx="16" fill="#0F2D42" stroke="#38BDF8" stroke-opacity="0.4"/>
+  <circle cx="64" cy="58" r="5" fill="#38BDF8"/>
+  <rect x="78" y="54" width="46" height="8" rx="4" fill="#BAE6FD" fill-opacity="0.8"/>
+</svg>
