@@ -415,6 +415,15 @@ import { AppCardComponent } from './app-card.component';
               </div>
             }
           </section>
+
+          <footer class="catalog-footer">
+            <span>
+              © {{ currentYear }} Orbit · Desarrollado por
+              <a href="https://osmanjimenez.dev" target="_blank" rel="noopener noreferrer">
+                Osman Jiménez
+              </a>
+            </span>
+          </footer>
         </div>
       </main>
     </div>
@@ -963,6 +972,26 @@ import { AppCardComponent } from './app-card.component';
         padding-right: 36px;
       }
     }
+
+    .catalog-footer {
+      margin-top: 40px;
+      padding: 18px 0 8px;
+      border-top: 1px solid var(--orb-border);
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--orb-text-secondary);
+
+      a {
+        color: var(--orb-text);
+        font-weight: 600;
+        text-decoration: none;
+
+        &:hover {
+          color: var(--orb-accent);
+          text-decoration: underline;
+        }
+      }
+    }
   `,
 })
 export class CatalogViewComponent {
@@ -979,6 +1008,7 @@ export class CatalogViewComponent {
 
   protected readonly query = signal('');
   protected readonly selectedCategory = signal<AppCategory | 'all'>('all');
+  protected readonly currentYear = new Date().getFullYear();
 
   protected readonly visibleCategories = computed(() => {
     const present = this.registry.categoriesPresent();
