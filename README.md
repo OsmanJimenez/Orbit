@@ -127,5 +127,5 @@ Consulta la documentación técnica completa en [`docs/architecture/overview.md`
 
 Distribuido bajo licencia **MIT**.
 
-**Osman Armando Jiménez Cortés**  
+**Osman Armando Jimenez Cortes**  
 [Portafolio](https://osmanjimenez.com/) · [GitHub](https://github.com/OsmanJimenez)

@@ -420,7 +420,7 @@ import { AppCardComponent } from './app-card.component';
             <span>
               © {{ currentYear }} Orbit · Desarrollado por
               <a href="https://osmanjimenez.dev" target="_blank" rel="noopener noreferrer">
-                Osman Jiménez
+                Osman Jimenez
               </a>
             </span>
           </footer>
