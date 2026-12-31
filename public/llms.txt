@@ -1,0 +1,17 @@
+# Orbit
+
+> Suite personal de herramientas web y espacio de trabajo multipestaña instalable como PWA. Centraliza aplicaciones independientes y sus herramientas sin exigir que todas compartan un único motor.
+
+El catálogo declarativo JSON permite descubrir productos mediante búsqueda difusa y la paleta Ctrl+K. Las pestañas conservan sus instancias web al cambiar de sesión y contemplan políticas por producto o herramienta. Incluye Aivora, Atralume, Fluxen, FusaTour, Markora, Ritvena y Trazena según el registro público. Cada aplicación conserva su propia identidad y arquitectura.
+
+## Aplicación y documentación
+
+- [Abrir Orbit](https://orbit.osmanjimenez.dev/): Inicio del catálogo y espacio de trabajo multipestaña.
+- [README](https://raw.githubusercontent.com/OsmanJimenez/Orbit/main/README.md): Ecosistema integrado, búsqueda, sesiones y funcionamiento de la PWA.
+- [Arquitectura](https://raw.githubusercontent.com/OsmanJimenez/Orbit/main/docs/architecture/overview.md): Diseño del catálogo, workspace y componentes.
+- [Agregar una aplicación](https://raw.githubusercontent.com/OsmanJimenez/Orbit/main/docs/integrations/adding-an-application.md): Contrato y procedimiento de integración.
+- [Matriz de compatibilidad](https://raw.githubusercontent.com/OsmanJimenez/Orbit/main/docs/integrations/compatibility-matrix.md): Condiciones y límites de las aplicaciones integradas.
+
+## Optional
+
+- [Repositorio](https://github.com/OsmanJimenez/Orbit): Código y documentación del contenedor.
